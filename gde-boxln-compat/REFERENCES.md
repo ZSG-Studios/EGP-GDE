@@ -10,7 +10,7 @@
 - Vendored Box2D moved from `v3.2.0` (`178495b`) to `v3.2.0-6-ga394b5b` during this work. The snapshot functions are identical in both.
 
 ## Box2D shape instances (local, read; crash observed locally)
-- `gde-box2d/src/bodies/box2d_collision_object_2d.cpp` `add_shape`, `shapes/box2d_shape_instance.cpp`: an instance was pushed into the body's `LocalVector` by move, and with only the implicit move constructor the temporary's destructor unregistered the instance from the shape and left no registration behind. A shape therefore never knew which objects held it, and freeing it while a body did left that body a dangling pointer, which crashed when the body was deleted a frame later. `egodot-project/tests/test_rollback.tscn` frees a body and then its shape, the usual order, and crashed at the next physics frame. Fixed by giving `Box2DShapeInstance` a move constructor and a move assignment that hand everything over and empty the source. The same code is in the upstream copy under `tools/references/godot-box2d-original-src`.
+- `gde-box2d/src/bodies/box2d_collision_object_2d.cpp` `add_shape`, `shapes/box2d_shape_instance.cpp`: an instance was pushed into the body's `LocalVector` by move, and with only the implicit move constructor the temporary's destructor unregistered the instance from the shape and left no registration behind. A shape therefore never knew which objects held it, and freeing it while a body did left that body a dangling pointer, which crashed when the body was deleted a frame later. `egp-project/tests/test_rollback.tscn` frees a body and then its shape, the usual order, and crashed at the next physics frame. Fixed by giving `Box2DShapeInstance` a move constructor and a move assignment that hand everything over and empty the source. The same code is in the upstream copy under `egp-tools/references/godot-box2d-original-src`.
 
 ## LiteEntitySystem 1.3.0 (the package the game project compiles against; read in the vendored copy under `gde-litenet`)
 - `docs/articles/getting-started/starting-a-server.html`, `starting-a-client.html`, `registering-entity-types.html`, `adding-a-player.html`, `first-synced-entity.html`: the canonical wiring the `BoxLNSession` and entity classes follow. `Deserialize` expects the header byte left in the buffer (the examples `PeekByte`, they do not consume).
@@ -22,6 +22,6 @@
 - `PawnLogic.cs`, `HumanControllerLogic.cs`, `ControllerLogic.cs`: `Controller`, `CurrentInput`, `ModifyPendingInput`, `BeforeControlledUpdate`.
 
 ## What was verified where
-- **Run locally:** `egodot-project/tests/test_boxln.tscn` (host and client over loopback in one process), `egodot-project/tests/test_rollback.tscn`, `tools/_test-projects/boxln-tests`. Run them with `tools\run-test.bat`.
-- **Run locally, then undone:** the same `test_boxln.tscn` with the re-anchoring and the angle unwrapping disabled in the installed copy, to see the checks fail (`tools/build-logs/boxln-mutation.log`).
+- **Run locally:** `egp-project/tests/test_boxln.tscn` (host and client over loopback in one process), `egp-project/tests/test_rollback.tscn`, `egp-tools/_test-projects/boxln-tests`. Run them with `egp-tools\run-test.bat`.
+- **Run locally, then undone:** the same `test_boxln.tscn` with the re-anchoring and the angle unwrapping disabled in the installed copy, to see the checks fail (`egp-tools/build-logs/boxln-mutation.log`).
 - **Read only:** the documentation pages above.

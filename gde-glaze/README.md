@@ -8,10 +8,10 @@ GDExtension `gde_glaze` wrapping [Glaze](https://github.com/stephenberry/glaze) 
 ## Build
 
 ```
-tools\build-gdext.bat glaze debug      (or: release)
+egp-tools\build-gdext.bat glaze debug      (or: release)
 ```
 
-Output: `egodot-project\addons\gde_glaze\bin\windows\gde-glaze.windows.template_debug.x86_64.dll` plus the generated `gde_glaze.gdextension` beside it. The extension is not enabled in `project.godot`; add `res://addons/gde_glaze/bin/gde_glaze.gdextension` under `[editor_plugins]` once the editor builds.
+Output: `egp-project\addons\gde_glaze\bin\windows\gde-glaze.windows.template_debug.x86_64.dll` plus the generated `gde_glaze.gdextension` beside it. The extension is not enabled in `project.godot`; add `res://addons/gde_glaze/bin/gde_glaze.gdextension` under `[editor_plugins]` once the editor builds.
 
 Test: `build\windows-debug\gde-glaze-test.exe` (also registered with ctest).
 

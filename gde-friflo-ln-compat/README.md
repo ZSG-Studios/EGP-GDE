@@ -32,5 +32,5 @@ From this module directory, build the test project and run it using the workspac
 
 ```powershell
 dotnet build tests/FrifloNetCheck.csproj
-& ../../egodot/bin/godot.windows.editor.x86_64.mono.console.exe --headless --path tests --quit-after 1200
+& ../../egp-engine/bin/godot.windows.editor.x86_64.mono.console.exe --headless --path tests --quit-after 1200
 ```

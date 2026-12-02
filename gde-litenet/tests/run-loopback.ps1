@@ -3,11 +3,11 @@ $ErrorActionPreference = 'Stop'
 $module = Split-Path -Parent $PSScriptRoot
 $workspace = Split-Path -Parent (Split-Path -Parent $module)
 $testProject = Join-Path $PSScriptRoot 'loopback'
-$installed = Join-Path $workspace 'egodot-project/addons/gde_litenet/bin'
+$installed = Join-Path $workspace 'egp-project/addons/gde_litenet/bin'
 $localBin = Join-Path $testProject 'addons/gde_litenet/bin'
 $extensionList = Join-Path $testProject '.godot/extension_list.cfg'
-$log = Join-Path $module 'build/loopback.log'
-$engine = Join-Path $workspace 'egodot/bin/godot.windows.editor.x86_64.mono.console.exe'
+$log = Join-Path $workspace '.egp-data/logs/litenet/loopback.log'
+$engine = Join-Path $workspace 'egp-engine/bin/godot.windows.editor.x86_64.mono.console.exe'
 
 New-Item -ItemType Directory -Force (Join-Path $localBin 'windows'), (Split-Path -Parent $extensionList), (Split-Path -Parent $log) | Out-Null
 Copy-Item -LiteralPath (Join-Path $installed 'gde_litenet.gdextension') $localBin

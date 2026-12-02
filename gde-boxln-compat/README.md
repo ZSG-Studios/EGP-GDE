@@ -42,6 +42,6 @@ The snapshot ring captures the whole space, so its memory and capture cost scale
 - `tests/test_boxln.tscn` runs a 2D host and client over loopback. It checks a preregistered crate, spinning followers, authority correction during body churn, and visual smoothing.
 - `tests/test_boxln_3d.tscn` checks Box3D snapshot restore with joints, areas, and concave shapes, then runs 3D prediction, correction, and follower interpolation over loopback.
 - `Gde.BoxLN.BoxLNEcsSimulationChecks.Run2D(Action<string, bool>)` and `Run3D` run synchronously inside Godot and report each assertion through the callback. Each fixture owns two isolated physics spaces and their Friflo entity stores. Friflo systems apply input, step the space, synchronize poses, and apply authoritative corrections. The checks cover spawn and despawn, snapshot restore, input replay against an independent authority, and fallback correction after a topology change.
-- `tools/_test-projects/boxln-tests` exercises the transport-agnostic protocol, tick clock, and input buffer.
+- `egp-tools/_test-projects/boxln-tests` exercises the transport-agnostic protocol, tick clock, and input buffer.
 
-Build with `tools\build-gde.bat gde-boxln-compat` to ship the C# sources into the game project. Run a scene with `tools\run-test.bat tests/test_boxln_3d.tscn`. Refresh generated wrappers with `tools\gen-csharp-bindings.bat`.
+Build with `egp-tools\build-gde.bat gde-boxln-compat` to ship the C# sources into the game project. Run a scene with `egp-tools\run-test.bat tests/test_boxln_3d.tscn`. Refresh generated wrappers with `egp-tools\gen-csharp-bindings.bat`.

@@ -12,6 +12,6 @@
     <ProjectReference Include="../../gde-litenet/src/GodotLiteNet.csproj" />
   </ItemGroup>
   <Target Name="InstallFrifloAddon" AfterTargets="Build" Condition="'$(InstallFrifloAddon)' == 'true'">
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildProjectDirectory)/../../../egodot-project/addons/gde_friflo_ln_compat/managed" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildProjectDirectory)/../../../egp-project/addons/gde_friflo_ln_compat/managed" SkipUnchangedFiles="true" />
   </Target>
 </Project>

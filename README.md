@@ -2,7 +2,7 @@
 
 Every extension in this folder follows one layout and one build setup, so a new module looks and builds like the others.
 
-The EGP workspace mounts this repository at `godot-gdext/`, beside the `egodot/` engine checkout and `egodot-project/`. Its pinned dependencies are nested submodules. Initialize them from the workspace root with `git submodule update --init --recursive godot-gdext`. In particular, [EGP-CPP](https://github.com/ZSG-Studios/EGP-CPP), a fork of [godotengine/godot-cpp](https://github.com/godotengine/godot-cpp), is pinned at `godot-gdext/godot-cpp/`, and the clean LimboAI dependency is at `godot-gdext/gde-limboai/limboai/`.
+The EGP workspace mounts this repository at `egp-gde/`, beside the `egp-engine/` engine checkout and `egp-project/`. Its pinned dependencies are nested submodules. Initialize them from the workspace root with `git submodule update --init --recursive egp-gde`. In particular, [EGP-CPP](https://github.com/ZSG-Studios/EGP-CPP), a fork of [godotengine/godot-cpp](https://github.com/godotengine/godot-cpp), is pinned at `egp-gde/godot-cpp/`, and the clean LimboAI dependency is at `egp-gde/gde-limboai/limboai/`.
 
 EGP tools and GDExtensions target the matching EGP engine and .NET SDK. Stock Godot falls outside the supported build and test matrix. The component licenses permit downstream adaptation.
 
@@ -11,7 +11,7 @@ EGP tools and GDExtensions target the matching EGP engine and .NET SDK. Stock Go
 - Folder: `gde-<name>` (for example `gde-glaze`, `gde-box2d`).
 - CMake project and library target: `gde-<name>`.
 - Entry symbol: `gde_<name>_init`.
-- Installed addon: `egodot-project/addons/gde_<name>/`, manifest `bin/gde_<name>.gdextension`.
+- Installed addon: `egp-project/addons/gde_<name>/`, manifest `bin/gde_<name>.gdextension`.
 
 ## Layout
 
@@ -29,7 +29,7 @@ gde-<name>/
 └── <vendor>/            vendored upstream library, unmodified, licence kept
 ```
 
-CMake build trees and native test binaries go to `.egp-data/build/gdext/gde-<name>/<preset>/`. Upstream extras go to `tools/references/upstream-<name>/`.
+CMake build trees and native test binaries go to `.egp-data/build/gdext/gde-<name>/<preset>/`. Upstream extras go to `egp-tools/references/upstream-<name>/`.
 
 C#-only extensions (`gde-litenet`) use the same names with `src/` holding the `.csproj` and sources, vendored checkouts beside it, and the addon under `addons/gde_<name>`.
 
@@ -64,17 +64,17 @@ Rules:
 ## Building
 
 ```
-tools\build-gde.bat <name> [windows-debug|windows-release]   one module
-tools\build-gdext.bat [base|all|<name>] [debug|release]     base, all, or one module
+egp-tools\build-gde.bat <name> [windows-debug|windows-release]   one module
+egp-tools\build-gdext.bat [base|all|<name>] [debug|release]     base, all, or one module
 ```
 
-Both set up the Visual Studio environment and the CMake and Ninja bundled with it. A build drops the DLL and manifest straight into `egodot-project/addons/gde_<name>/`.
+Run these commands from the workspace root in an x64 Visual Studio Developer Command Prompt with CMake, Ninja, and Python on PATH. A build drops the DLL and manifest straight into `egp-project/addons/gde_<name>/`.
 
 ## Shared C# helpers
 
 `csharp/GdeObject.cs` is the base class for the C# wrappers. Godot generates no static C# bindings for GDExtension classes, so each wrapper owns a native object created through `ClassDB` and forwards typed calls to it. `gde_add_csharp(<name>)` copies it and the module's `csharp/*.cs` into the project.
 
-`csharp/GdeGenerated.cs` (namespace `Gde.Generated`) holds a dynamic-call wrapper for every GDExtension class the editor has registered. `tools\gen-csharp-bindings.bat` writes it: it dumps the extension API with the project loaded and runs `tools\gde-csgen` on the dump. Run it after adding or changing a GDExtension, then rebuild the C# project.
+`csharp/GdeGenerated.cs` (namespace `Gde.Generated`) holds a dynamic-call wrapper for every GDExtension class the editor has registered. `egp-tools\gen-csharp-bindings.bat` writes it: it dumps the extension API with the project loaded and runs `egp-tools\gde-csgen` on the dump. Run it after adding or changing a GDExtension, then rebuild the C# project.
 
 ## Modules
 
@@ -92,6 +92,6 @@ Both set up the Visual Studio environment and the CMake and Ninja bundled with i
 
 ## Testing
 
-`tools\run-test.bat tests/<scene>.tscn` builds the game project's C# and launches one scene directly. Native tests run with `ctest --test-dir .egp-data/build/gdext/gde-<name>/<preset> --output-on-failure`. Run native tests through CTest so temporary files stay in the test's build tree.
+`egp-tools\run-test.bat tests/<scene>.tscn` builds the game project's C# and launches one scene directly. Native tests run with `ctest --test-dir .egp-data/build/gdext/gde-<name>/<preset> --output-on-failure`. Run native tests through CTest so temporary files stay in the test's build tree.
 
 The [workspace repository](https://github.com/ZSG-Studios/EnhancedGodotProject) pins this project alongside EGP-Engine. First-party source is [MIT-licensed](LICENSE). Vendor source and artwork retain their upstream license terms. The optional GPUI distribution is excluded pending redistribution review.

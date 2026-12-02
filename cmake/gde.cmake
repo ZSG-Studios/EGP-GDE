@@ -2,18 +2,18 @@
 gde.cmake
 ---------
 
-Shared plumbing for the `gde-*` GDExtensions under godot-gdext/.
+Shared plumbing for the `gde-*` GDExtensions under egp-gde/.
 
     include(../../cmake/gde.cmake)
     gde_add_godot_cpp()          # the pinned godot-cpp source and matching EGP API
     gde_add_extension(<name>)    # target `gde-<name>` from src/*.cpp, named for the .gdextension file
     gde_add_tests(<name> [sources...])
 
-Output goes to egodot-project/addons/gde_<name>/bin/<platform>/, beside the module's .gdextension file.
+Output goes to egp-project/addons/gde_<name>/bin/<platform>/, beside the module's .gdextension file.
 ]=======================================================================]
 
 set(GDE_ROOT "${CMAKE_CURRENT_LIST_DIR}/..")
-set(GDE_PROJECT_DIR "${GDE_ROOT}/../egodot-project" CACHE PATH "Godot project receiving the installed addon")
+set(GDE_PROJECT_DIR "${GDE_ROOT}/../egp-project" CACHE PATH "Godot project receiving the installed addon")
 
 function(gde_get_engine_api output)
 	if(GODOTCPP_CUSTOM_API_FILE)
@@ -23,7 +23,7 @@ function(gde_get_engine_api output)
 
 	set(default_editor "")
 	if(CMAKE_HOST_WIN32)
-		set(default_editor "${GDE_ROOT}/../egodot/bin/godot.windows.editor.x86_64.mono.exe")
+		set(default_editor "${GDE_ROOT}/../egp-engine/bin/godot.windows.editor.x86_64.mono.exe")
 	endif()
 	set(EGP_GODOT_EDITOR_EXECUTABLE "${default_editor}" CACHE FILEPATH "Matching EGP editor used to dump the engine API")
 	if(NOT EXISTS "${EGP_GODOT_EDITOR_EXECUTABLE}")
@@ -61,7 +61,7 @@ endfunction()
 function(gde_add_godot_cpp)
 	set(godot_cpp_dir "${GDE_ROOT}/godot-cpp")
 	if(NOT EXISTS "${godot_cpp_dir}/CMakeLists.txt")
-		message(FATAL_ERROR "Initialize the nested EGP-CPP checkout at godot-gdext/godot-cpp before building the addon.")
+		message(FATAL_ERROR "Initialize the nested EGP-CPP checkout at egp-gde/godot-cpp before building the addon.")
 	endif()
 	gde_get_engine_api(GODOTCPP_CUSTOM_API_FILE)
 	# Only the classes an extension touches get bindings generated; a class missing from the list

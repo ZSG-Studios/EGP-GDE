@@ -19,7 +19,7 @@ Registers `"Box3D"` with `PhysicsServer3DManager` as a drop-in `PhysicsServer3D`
 
 The public Box3D recording API creates a separate replay world. Exact rollback restores solver and contact state into the existing world so the Godot RIDs and attached resources remain valid. The extension's `src/spaces/box3d_live_snapshot.c` is the only bridge that uses private Box3D headers. Recheck it when updating the Box3D revision.
 
-The checkpoint uses Box3D's recording serializer to preserve the solver and sensor state. The live restore retains the Godot RID and user-data associations, refreshes direct body states, and reconciles Area3D overlaps. Area monitor callbacks can run during reconciliation and replay. Keep gameplay side effects tied to confirmed ticks. See `../gde-boxln-compat/README.md` for network integration and `egodot-project/tests/test_boxln_3d.tscn` for the runtime checks.
+The checkpoint uses Box3D's recording serializer to preserve the solver and sensor state. The live restore retains the Godot RID and user-data associations, refreshes direct body states, and reconciles Area3D overlaps. Area monitor callbacks can run during reconciliation and replay. Keep gameplay side effects tied to confirmed ticks. See `../gde-boxln-compat/README.md` for network integration and `egp-project/tests/test_boxln_3d.tscn` for the runtime checks.
 
 ## Joints
 
@@ -45,7 +45,7 @@ Box3D initializes a motor's `max_velocity_force` and `max_velocity_torque`, a mo
 - `Box3DDynamicTree`: a broad-phase tree independent of any world. `max_results` of 0, the default, means every hit.
 - `Box3DReplayPlayer`: replays a recording frame by frame.
 
-The layer is generated: `tools\python\python\python.exe tools\gen_native_bindings.py` reads `src/native/box3d_native_core.h` and writes `src/native/box3d_native.gen.h`, `src/native/box3d_native.gen.cpp` and `csharp/Box3DNative.Generated.cs`; `tools\gen_docs.py` writes the class reference. Re-run them after editing the core and do not edit the generated files.
+The layer is generated: `python tools\gen_native_bindings.py` reads `src/native/box3d_native_core.h` and writes `src/native/box3d_native.gen.h`, `src/native/box3d_native.gen.cpp` and `csharp/Box3DNative.Generated.cs`; `tools\gen_docs.py` writes the class reference. Re-run them after editing the core and do not edit the generated files.
 
 ## Godot space parameters
 
@@ -56,28 +56,28 @@ The layer is generated: `tools\python\python\python.exe tools\gen_native_binding
 ## Behaviour to know
 
 - Overlaps are read after each step, so a body that starts inside an Area3D takes one tick of the world's gravity before the area's override applies.
-- `_get_closest_point_to_object_volume` is implemented for the 4.8 extension API, but the current egodot editor build does not expose the method, so scripts cannot call it.
+- `_get_closest_point_to_object_volume` is implemented for the 4.8 extension API, but the current egp-engine editor build does not expose the method, so scripts cannot call it.
 
 ## Building & Testing
 
 ```bat
-tools\build-gde.bat gde-box3d windows-debug
-tools\build-gde.bat gde-box3d windows-release
-ctest --test-dir godot-gdext\gde-box3d\build\windows-debug --output-on-failure
-ctest --test-dir godot-gdext\gde-box3d\build\windows-release --output-on-failure
+egp-tools\build-gde.bat gde-box3d windows-debug
+egp-tools\build-gde.bat gde-box3d windows-release
+ctest --test-dir .egp-data\build\gdext\gde-box3d\windows-debug --output-on-failure
+ctest --test-dir .egp-data\build\gdext\gde-box3d\windows-release --output-on-failure
 ```
 
 `ctest` runs two executables: `box3d` (six scenarios over the Godot-facing server code) and `box3d-native` (329 checks of the `b3n` core behind `Box3DNative`). The module builds at the compiler's default warning level like `gde-box2d`; its sources are also clean at MSVC `/W4` with the godot-cpp and Box3D headers treated as external.
 
-The live suite runs the real editor against the built addon. Copy `egodot-project\addons\gde_box3d` and `gde_shared` into `tools\_test-projects\box3d-check\addons`, run `dotnet build` there, then
+The live suite runs the real editor against the built addon. Copy `egp-project\addons\gde_box3d` and `gde_shared` into `egp-tools\_test-projects\box3d-check\addons`, run `dotnet build` there, then
 
 ```bat
-egodot\bin\godot.windows.editor.x86_64.mono.console.exe --headless --path tools\_test-projects\box3d-check
+egp-engine\bin\godot.windows.editor.x86_64.mono.console.exe --headless --path egp-tools\_test-projects\box3d-check
 ```
 
 It steps a scene for 90 physics ticks and makes 90 checks: every shape resting on what it should, the 5 Godot joints and the 7 native joints beyond distance and wheel, backface collision, a transformed `CollisionShape3D`, area point gravity and damping, the queries and the mover, the space parameters, the `Box3DNative`, `Box3DDynamicTree` and `Box3DReplayPlayer` classes, and recording with replay. The exit code is 0 only when every check passes. Two warnings are expected in its output: the fork has no built-in 2D physics server, and the suite asks for an unsupported space parameter on purpose.
 
-Output is installed straight into `egodot-project/addons/gde_box3d/` (`bin/gde_box3d.gdextension`, the DLLs, and `csharp/`). Set **Project Settings → Physics → 3D → Physics Engine** to `Box3D`.
+Output is installed straight into `egp-project/addons/gde_box3d/` (`bin/gde_box3d.gdextension`, the DLLs, and `csharp/`). Set **Project Settings → Physics → 3D → Physics Engine** to `Box3D`.
 
 ## Project Settings
 

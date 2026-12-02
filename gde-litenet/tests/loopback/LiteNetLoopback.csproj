@@ -4,5 +4,5 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-  <Import Project="../../../../egodot-project/addons/gde_litenet/GodotLiteNet.References.props" />
+  <Import Project="../../../../egp-project/addons/gde_litenet/GodotLiteNet.References.props" />
 </Project>

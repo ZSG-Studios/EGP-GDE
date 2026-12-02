@@ -6,9 +6,9 @@ After building, the extension is installed automatically. If the EGP project doe
 
 ## Building from source
 
-Initialize EGP-GDE's nested submodules from the EGP workspace root and build the matching EGP editor first. This module uses [EGP-CPP](https://github.com/ZSG-Studios/EGP-CPP) at `godot-gdext/godot-cpp` and the pinned [upstream Box2D](https://github.com/erincatto/box2d) at `gde-box2d/box2d`.
+Initialize EGP-GDE's nested submodules from the EGP workspace root and build the matching EGP editor first. This module uses [EGP-CPP](https://github.com/ZSG-Studios/EGP-CPP) at `egp-gde/godot-cpp` and the pinned [upstream Box2D](https://github.com/erincatto/box2d) at `gde-box2d/box2d`.
 
-Run `tools/build-gdext.bat box2d debug` from the workspace root, or run the Windows configure and build presets from this directory. The build installs the extension into `egodot-project/addons/gde_box2d`. Run the native tests with `ctest --test-dir .egp-data/build/gdext/gde-box2d/windows-debug --output-on-failure` from the workspace root. The project readiness checks are documented in the [game project guide](https://github.com/ZSG-Studios/EnhancedGodotProject/tree/master/egodot-project).
+Run `egp-tools/build-gdext.bat box2d debug` from the workspace root, or run the Windows configure and build presets from this directory. The build installs the extension into `egp-project/addons/gde_box2d`. Run the native tests with `ctest --test-dir .egp-data/build/gdext/gde-box2d/windows-debug --output-on-failure` from the workspace root. The project readiness checks are documented in the [game project guide](https://github.com/ZSG-Studios/EnhancedGodotProject/tree/master/egp-project).
 
 ## Project settings
 

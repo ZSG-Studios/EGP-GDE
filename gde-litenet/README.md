@@ -4,7 +4,7 @@ Godot 4.8 .NET integration for LiteNetLib UDP and LiteEntitySystem. The module b
 
 ## Build and install
 
-From the workspace root, run `tools\build-gde.bat gde-litenet`. The default `windows-debug` preset installs into `egodot-project/addons/gde_litenet`. Pass `windows-release` to build the Windows export library. The native library and `gde_litenet.gdextension` are under `bin/`. The managed runtime includes `GodotLiteNet.dll`, LiteNetLib 2.1.5, LiteEntitySystem 1.3.0, RefMagic, and K4os.Compression.LZ4. The C# analyzer is under `analyzers/`. The managed build uses the workspace Godot 4.8.0-rc packages.
+From the workspace root, run `egp-tools\build-gde.bat gde-litenet`. The default `windows-debug` preset installs into `egp-project/addons/gde_litenet`. Pass `windows-release` to build the Windows export library. The native library and `gde_litenet.gdextension` are under `bin/`. The managed runtime includes `GodotLiteNet.dll`, LiteNetLib 2.1.5, LiteEntitySystem 1.3.0, RefMagic, and K4os.Compression.LZ4. The C# analyzer is under `analyzers/`. The managed build uses the workspace Godot 4.8.0-rc packages.
 
 Import the installed reference file from the game's C# project. It supplies all managed references and the LiteEntitySystem analyzer. Remove separate package references to LiteNetLib and LiteEntitySystem when switching to the installed assemblies.
 
@@ -32,4 +32,4 @@ The native methods are `is_bound`, `create_server(port, max_clients=32, connecti
 
 ## Verify
 
-Run `powershell -File godot-gdext\gde-litenet\tests\run-loopback.ps1` from the workspace root after the default build. The fixture uses the installed native DLL and managed references in the actual headless Godot runtime. It covers ClassDB registration, native-to-C# interoperation, peer IDs, payload limits, relay, and socket cleanup.
+Run `powershell -File egp-gde\gde-litenet\tests\run-loopback.ps1` from the workspace root after the default build. The fixture uses the installed native DLL and managed references in the actual headless Godot runtime. It covers ClassDB registration, native-to-C# interoperation, peer IDs, payload limits, relay, and socket cleanup.
