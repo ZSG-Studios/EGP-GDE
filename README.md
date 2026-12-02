@@ -2,7 +2,9 @@
 
 Every extension in this folder follows one layout and one build setup, so a new module looks and builds like the others.
 
-The EGP workspace mounts this repository at `godot-gdext/`, beside the `egodot/` engine checkout and `egodot-project/`. Its pinned dependencies are nested submodules. Initialize them from the workspace root with `git submodule update --init --recursive godot-gdext`. In particular, godot-cpp is at `godot-gdext/godot-cpp/`, and the clean LimboAI dependency is at `godot-gdext/gde-limboai/limboai/`.
+The EGP workspace mounts this repository at `godot-gdext/`, beside the `egodot/` engine checkout and `egodot-project/`. Its pinned dependencies are nested submodules. Initialize them from the workspace root with `git submodule update --init --recursive godot-gdext`. In particular, [EGP-CPP](https://github.com/ZSG-Studios/EGP-CPP), a fork of [godotengine/godot-cpp](https://github.com/godotengine/godot-cpp), is pinned at `godot-gdext/godot-cpp/`, and the clean LimboAI dependency is at `godot-gdext/gde-limboai/limboai/`.
+
+EGP tools and GDExtensions target the matching EGP engine and .NET SDK. Stock Godot falls outside the supported build and test matrix. The component licenses permit downstream adaptation.
 
 ## Naming
 
@@ -54,7 +56,7 @@ gde_add_tests(<name> tests/test_<name>.cpp)
 
 Rules:
 
-- `gde_add_godot_cpp()` wires the pinned local godot-cpp dependency and the matching EGP engine API into each module. The first configure dumps the engine API to `.egp-data/cache/godot-api` and keys it to the editor binary. Build the matching editor first. Windows uses the bundled Mono editor by default. Set `EGP_GODOT_EDITOR_EXECUTABLE` to use a different editor path, or pass `GODOTCPP_CUSTOM_API_FILE` with an engine-only dump from the matching editor.
+- `gde_add_godot_cpp()` uses the nested EGP-CPP submodule and the matching EGP engine API into each module. The first configure dumps the engine API to `.egp-data/cache/godot-api` and keys it to the editor binary. Build the matching editor first. Windows uses the bundled Mono editor by default. Set `EGP_GODOT_EDITOR_EXECUTABLE` to use a different editor path, or pass `GODOTCPP_CUSTOM_API_FILE` with an engine-only dump from the matching editor.
 - Never create godot-cpp types (`String`, `Variant`, `Array`, ...) as static globals. Their constructors call into the engine before the extension is initialised and the DLL fails to load (Windows error 1114).
 - The MSVC runtime is decided by `gde_add_godot_cpp()`; a vendored library that sets its own must match (see `gde-opus`).
 - A class missing from `build_profile.json` drops every method that mentions it; the names are the engine's (`OS`, `Texture2D`), not derived from header file names.

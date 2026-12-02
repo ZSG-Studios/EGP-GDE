@@ -1,6 +1,6 @@
 [submodule "godot-cpp"]
 	path = godot-cpp
-	url = https://github.com/godotengine/godot-cpp.git
+	url = https://github.com/ZSG-Studios/EGP-CPP.git
 	shallow = true
 [submodule "gde-box2d/box2d"]
 	path = gde-box2d/box2d

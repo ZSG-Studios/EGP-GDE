@@ -1,101 +1,14 @@
-<p align="center">
-  <img src="logo.png" />
-</p>
+# EGP Box2D
 
-Godot Box2D v3 is a high-performance physics extension for Godot 4.7+ that implements Box2D v3. It can be considered a successor to the [Godot Box2D](https://github.com/appsinacup/godot-box2d) extension.
+This extension integrates Box2D v3 with the matching EGP engine and SDK. It retains the original Godot Box2D server interface for existing rigid bodies, characters, areas, and joints, and adds EGP snapshot, restore, and rollback integration.
 
-It is a drop-in replacement for Godot Physics 2D. There is no engine fork and no new node types: the
-existing `RigidBody2D`, `CharacterBody2D`, `Area2D` and joint nodes are all served by Box2D once the
-extension is enabled.
-
-## Features
-
-- Improved stability and performance, especially for large piles of bodies
-- Faster, more accurate queries (e.g. `cast_motion`, `intersect_ray`)
-- Continuous collision detection (CCD) enabled by default for dynamic vs static collisions
-- [Additional APIs](#additional-apis) to make the physics server easier and faster to use
-
-## Requirements
-
-- Godot 4.7 or later
-- To build from source: CMake 3.24 or later, Git and Python 3
-
-## Installation
-
-There are no binary releases yet, so build from source first (see below). A build leaves the
-extension in `demo/bin/`, which is already the layout Godot expects:
-
-```
-demo/bin/
-├── gde-box2d.gdextension
-└── windows/
-    └── gde-box2d.windows.template_debug.x86_64.dll
-```
-
-To use it in your own project:
-
-1. Copy `demo/bin/` into your project. Godot scans the whole project tree for `.gdextension` files,
-   so the folder can sit anywhere, but the library paths inside the manifest are relative to the
-   manifest itself, so keep the folder intact.
-2. Open the project. Godot loads the extension at startup.
-3. In **Project Settings → Physics → 2D**, set **Physics Engine** to `Box2D`.
-4. Restart the editor.
-
-`physics/2d/physics_engine` is Godot's own setting. `Box2D` only appears in the dropdown once the
-extension has loaded, which makes the dropdown a quick way to confirm the install worked.
+After building, the extension is installed automatically. If the EGP project does not already select Box2D, choose **Project Settings → Physics → 2D → Physics Engine → Box2D** and restart the editor.
 
 ## Building from source
 
-```bash
-cmake --preset windows-debug
-cmake --build --preset windows-debug
-```
+Initialize EGP-GDE's nested submodules from the EGP workspace root and build the matching EGP editor first. This module uses [EGP-CPP](https://github.com/ZSG-Studios/EGP-CPP) at `godot-gdext/godot-cpp` and the pinned [upstream Box2D](https://github.com/erincatto/box2d) at `gde-box2d/box2d`.
 
-Presets exist for `windows`, `linux` and `macos`, each with `-debug` and `-release`. The first
-configure downloads [godot-cpp](https://github.com/godotengine/godot-cpp) and
-[Box2D](https://github.com/erincatto/box2d) through CMake's FetchContent, so there are no
-submodules to initialize. The library is written straight into `demo/bin/<platform>/`, so building
-also refreshes the demo project in place.
-
-| Preset suffix | Godot target | Use |
-|---|---|---|
-| `-debug` | `template_debug` | running in the editor, and debug exports |
-| `-release` | `template_release` | release exports |
-
-The target is the `GODOTCPP_TARGET` cache variable. **Use `template_debug`, not `editor`.** The
-manifest maps Godot's `.debug` feature tag to the `template_debug` filenames, so an `editor` build
-produces a name that no manifest entry matches. The extension then fails to load silently and
-physics falls back to Godot Physics.
-
-To build against a local Box2D checkout instead of the pinned release, configure with
-`-DFETCHCONTENT_SOURCE_DIR_BOX2D=/path/to/box2d`.
-
-Only 64-bit targets are supported. Every push is built for Windows, Linux, macOS, Android, iOS and web by
-`.github/workflows/builds.yml`. Those artifacts hold only the compiled libraries, so pair them with
-`egodot-project/addons/gde_box2d/bin/gde_box2d.gdextension` after a build.
-
-## The demo project
-
-`demo/` is an ordinary Godot project and doubles as the test suite, as there is no automated one.
-Build first, then open `demo/` in Godot 4.7+; it already selects the Box2D server.
-
-**Turn on Debug → Visible Collision Shapes first.** The scenes are built from bodies and collision
-shapes with no sprites or other drawable nodes, so without it every one of them runs correctly but
-renders an empty background. The setting lives in the gitignored `.godot/` editor state, so it does
-not survive a fresh clone or a new Godot version. From the command line the flag is
-`--debug-collisions`.
-
-Each root scene exercises one subsystem:
-
-| Scene | Covers |
-|---|---|
-| `Areas`, `Area Overrides` | sensors, gravity and damping overrides |
-| `Body Properties` | mass, damping, body modes |
-| `Character` | `CharacterBody2D` and `body_test_motion` |
-| `Churn (Nodes)`, `Churn (Optimized)` | create and destroy throughput; the second drives the server directly through RIDs |
-| `Contact Monitor` | contact reporting |
-| `Joints` | every supported joint |
-| `Queries` | ray, point, shape and motion casts |
+Run `tools/build-gdext.bat box2d debug` from the workspace root, or run the Windows configure and build presets from this directory. The build installs the extension into `egodot-project/addons/gde_box2d`. Run the native tests with `ctest --test-dir .egp-data/build/gdext/gde-box2d/windows-debug --output-on-failure` from the workspace root. The project readiness checks are documented in the [game project guide](https://github.com/ZSG-Studios/EnhancedGodotProject/tree/master/egodot-project).
 
 ## Project settings
 
@@ -182,7 +95,6 @@ Most of the Physics API has been implemented, but the following features do not 
 ## Planned Features
 
 - [Cross-platform determinism](https://box2d.org/posts/2024/08/determinism/)
-- Serialization + Rollback
 
 ## Credits
 

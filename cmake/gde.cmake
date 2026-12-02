@@ -61,11 +61,7 @@ endfunction()
 function(gde_add_godot_cpp)
 	set(godot_cpp_dir "${GDE_ROOT}/godot-cpp")
 	if(NOT EXISTS "${godot_cpp_dir}/CMakeLists.txt")
-		# Existing workspaces may still keep godot-cpp beside godot-gdext.
-		set(godot_cpp_dir "${GDE_ROOT}/../godot-cpp")
-	endif()
-	if(NOT EXISTS "${godot_cpp_dir}/CMakeLists.txt")
-		message(FATAL_ERROR "Initialize the godot-cpp submodule inside godot-gdext before building the addon.")
+		message(FATAL_ERROR "Initialize the nested EGP-CPP checkout at godot-gdext/godot-cpp before building the addon.")
 	endif()
 	gde_get_engine_api(GODOTCPP_CUSTOM_API_FILE)
 	# Only the classes an extension touches get bindings generated; a class missing from the list
