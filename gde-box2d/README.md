@@ -1,14 +1,72 @@
-# EGP Box2D
+<p align="center">
+  <img src="logo.png" />
+</p>
 
-This extension integrates Box2D v3 with the matching EGP engine and SDK. It retains the original Godot Box2D server interface for existing rigid bodies, characters, areas, and joints, and adds EGP snapshot, restore, and rollback integration.
+Godot Box2D v3 is a high-performance physics extension for Godot 4.7+ that implements Box2D v3. It can be considered a successor to the [Godot Box2D](https://github.com/appsinacup/godot-box2d) extension.
 
-After building, the extension is installed automatically. If the EGP project does not already select Box2D, choose **Project Settings → Physics → 2D → Physics Engine → Box2D** and restart the editor.
+It is a drop-in replacement for Godot Physics 2D. There is no engine fork and no new node types: the
+existing `RigidBody2D`, `CharacterBody2D`, `Area2D` and joint nodes are all served by Box2D once the
+extension is enabled.
+
+## Features
+
+- Improved stability and performance, especially for large piles of bodies
+- Faster, more accurate queries (e.g. `cast_motion`, `intersect_ray`)
+- Continuous collision detection (CCD) enabled by default for dynamic vs static collisions
+- [Additional APIs](#additional-apis) to make the physics server easier and faster to use
+
+## Requirements
+
+- Godot 4.7 or later
+- To build from source: CMake 3.24 or later, Git and Python 3
+
+## Installation
+
+The EGP build installs the extension under `egp-project/addons/gde_box2d/`, including the
+manifest and platform libraries in `bin/`.
+
+To use it in your own project:
+
+1. Copy `egp-project/addons/gde_box2d/` into that project's `addons/` folder. Keep the addon
+   directory name and layout so the paths in the manifest resolve.
+2. Open the project. Godot loads the extension at startup.
+3. In **Project Settings → Physics → 2D**, set **Physics Engine** to `Box2D`.
+4. Restart the editor.
+
+`physics/2d/physics_engine` is Godot's own setting. `Box2D` only appears in the dropdown once the
+extension has loaded, which makes the dropdown a quick way to confirm the install worked.
 
 ## Building from source
 
-Initialize EGP-GDE's nested submodules from the EGP workspace root and build the matching EGP editor first. This module uses [EGP-CPP](https://github.com/ZSG-Studios/EGP-CPP) at `egp-gde/godot-cpp` and the pinned [upstream Box2D](https://github.com/erincatto/box2d) at `gde-box2d/box2d`.
+```bash
+cmake --preset windows-debug
+cmake --build --preset windows-debug
+```
 
-Run `egp-tools/build-gdext.bat box2d debug` from the workspace root, or run the Windows configure and build presets from this directory. The build installs the extension into `egp-project/addons/gde_box2d`. Run the native tests with `ctest --test-dir .egp-data/build/gdext/gde-box2d/windows-debug --output-on-failure` from the workspace root. The project readiness checks are documented in the [game project guide](https://github.com/ZSG-Studios/EnhancedGodotProject/tree/master/egp-project).
+Run the preset commands from `egp-gde/gde-box2d/`. Build intermediates go under
+`.egp-data/build/gdext/gde-box2d/<preset>/` and the native library goes into the project addon.
+The extension links the Box2D source vendored in `box2d/`.
+
+| Preset suffix | Godot target | Use |
+|---|---|---|
+| `-debug` | `template_debug` | running in the editor, and debug exports |
+| `-release` | `template_release` | release exports |
+
+The target is the `GODOTCPP_TARGET` cache variable. **Use `template_debug`, not `editor`.** The
+manifest maps Godot's `.debug` feature tag to the `template_debug` filenames, so an `editor` build
+produces a name that no manifest entry matches. The extension then fails to load silently and
+physics falls back to Godot Physics.
+
+## Testing
+
+Run native CTest from the workspace root after building the matching preset.
+
+```bat
+ctest --test-dir .egp-data\build\gdext\gde-box2d\windows-debug --output-on-failure
+```
+
+The managed `box2d-level` and `box2d-solver` cases exercise the installed addon. Use the staged
+project and runner described in the [validation guide](../../egp-validation/README.md).
 
 ## Project settings
 
@@ -44,9 +102,6 @@ func _physics_process(_delta: float) -> void:
             continue
         multimesh.set_instance_transform_2d(index, events[i + 1])
 ```
-
-See `demo/scripts/rain_spawner_optimized.gd` for the whole pattern, including creating the bodies
-through RIDs.
 
 ### `cast_shape(parameters) -> Dictionary`
 
@@ -95,6 +150,7 @@ Most of the Physics API has been implemented, but the following features do not 
 ## Planned Features
 
 - [Cross-platform determinism](https://box2d.org/posts/2024/08/determinism/)
+- Serialization + Rollback
 
 ## Credits
 

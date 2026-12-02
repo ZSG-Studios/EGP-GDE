@@ -12,7 +12,9 @@ public sealed class DuckDBDatabase : GdeObject
 {
     private const string ClassName = "DuckDBDatabase";
 
-    public DuckDBDatabase() : base(CreateNative()) { }
+    public DuckDBDatabase() : base(IsAvailable
+        ? ClassName
+        : throw new InvalidOperationException("DuckDBDatabase is unavailable. Install the gde-duckdb addon.")) { }
 
     public static bool IsAvailable => ClassDB.ClassExists(ClassName) && ClassDB.CanInstantiate(ClassName);
     public bool IsOpen => Invoke("is_open").AsBool();
@@ -46,17 +48,6 @@ public sealed class DuckDBDatabase : GdeObject
     {
         ObjectDisposedException.ThrowIf(IsDisposed, this);
         return Call(method, arguments);
-    }
-
-    private static GodotObject CreateNative()
-    {
-        if (!IsAvailable)
-        {
-            throw new InvalidOperationException("DuckDBDatabase is unavailable. Install the gde-duckdb addon.");
-        }
-        // The Variant owns an additional native reference. Release it while the managed wrapper still owns its reference.
-        using Variant instance = ClassDB.Instantiate(ClassName);
-        return instance.As<GodotObject>() ?? throw new InvalidOperationException("Could not instantiate DuckDBDatabase.");
     }
 }
 

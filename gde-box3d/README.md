@@ -45,7 +45,7 @@ Box3D initializes a motor's `max_velocity_force` and `max_velocity_torque`, a mo
 - `Box3DDynamicTree`: a broad-phase tree independent of any world. `max_results` of 0, the default, means every hit.
 - `Box3DReplayPlayer`: replays a recording frame by frame.
 
-The layer is generated: `python tools\gen_native_bindings.py` reads `src/native/box3d_native_core.h` and writes `src/native/box3d_native.gen.h`, `src/native/box3d_native.gen.cpp` and `csharp/Box3DNative.Generated.cs`; `tools\gen_docs.py` writes the class reference. Re-run them after editing the core and do not edit the generated files.
+The layer is generated: `egp-tools\python\python\python.exe tools\gen_native_bindings.py` reads `src/native/box3d_native_core.h` and writes `src/native/box3d_native.gen.h`, `src/native/box3d_native.gen.cpp` and `csharp/Box3DNative.Generated.cs`; `tools\gen_docs.py` writes the class reference. Re-run them after editing the core and do not edit the generated files.
 
 ## Godot space parameters
 

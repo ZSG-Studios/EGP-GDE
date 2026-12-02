@@ -2,15 +2,20 @@
   "version": 10,
   "configurePresets": [
     {
+      "name": "gde-build-tree",
+      "hidden": true,
+      "binaryDir": "${sourceDir}/../../.egp-data/build/gdext/${sourceDirName}/${presetName}"
+    },
+    {
       "name": "gde-windows-debug",
       "hidden": true,
+      "inherits": "gde-build-tree",
       "generator": "Ninja",
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
         "rhs": "Windows"
       },
-      "binaryDir": "${sourceDir}/../../.egp-data/build/gdext/${sourceDirName}/${presetName}",
       "cacheVariables": {
         "GODOTCPP_TARGET": "template_debug",
         "CMAKE_BUILD_TYPE": "RelWithDebInfo"
@@ -19,13 +24,13 @@
     {
       "name": "gde-windows-release",
       "hidden": true,
+      "inherits": "gde-build-tree",
       "generator": "Ninja",
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
         "rhs": "Windows"
       },
-      "binaryDir": "${sourceDir}/../../.egp-data/build/gdext/${sourceDirName}/${presetName}",
       "cacheVariables": {
         "GODOTCPP_TARGET": "template_release",
         "CMAKE_BUILD_TYPE": "Release"
@@ -34,13 +39,13 @@
     {
       "name": "gde-linux-debug",
       "hidden": true,
+      "inherits": "gde-build-tree",
       "generator": "Ninja",
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
         "rhs": "Linux"
       },
-      "binaryDir": "${sourceDir}/../../.egp-data/build/gdext/${sourceDirName}/${presetName}",
       "cacheVariables": {
         "GODOTCPP_TARGET": "template_debug",
         "CMAKE_BUILD_TYPE": "RelWithDebInfo"
@@ -49,13 +54,13 @@
     {
       "name": "gde-linux-release",
       "hidden": true,
+      "inherits": "gde-build-tree",
       "generator": "Ninja",
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
         "rhs": "Linux"
       },
-      "binaryDir": "${sourceDir}/../../.egp-data/build/gdext/${sourceDirName}/${presetName}",
       "cacheVariables": {
         "GODOTCPP_TARGET": "template_release",
         "CMAKE_BUILD_TYPE": "Release"
@@ -64,13 +69,13 @@
     {
       "name": "gde-macos-debug",
       "hidden": true,
+      "inherits": "gde-build-tree",
       "generator": "Xcode",
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
         "rhs": "Darwin"
       },
-      "binaryDir": "${sourceDir}/../../.egp-data/build/gdext/${sourceDirName}/${presetName}",
       "cacheVariables": {
         "GODOTCPP_TARGET": "template_debug",
         "CMAKE_OSX_ARCHITECTURES": "arm64"
@@ -79,13 +84,13 @@
     {
       "name": "gde-macos-release",
       "hidden": true,
+      "inherits": "gde-build-tree",
       "generator": "Xcode",
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
         "rhs": "Darwin"
       },
-      "binaryDir": "${sourceDir}/../../.egp-data/build/gdext/${sourceDirName}/${presetName}",
       "cacheVariables": {
         "GODOTCPP_TARGET": "template_release",
         "CMAKE_OSX_ARCHITECTURES": "arm64"

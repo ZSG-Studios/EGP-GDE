@@ -14,7 +14,7 @@ Import the installed reference file from the game's C# project. It supplies all 
 
 Register `res://addons/gde_litenet/bin/gde_litenet.gdextension` with the project. Godot discovers it during an editor import. Headless runs that skip import need that path in the extension list.
 
-The standalone `src/GodotLiteNet.csproj` remains available as a project reference for C# projects that use the managed API directly. The local upstream checkouts remain available for development and reference.
+The standalone `src/GodotLiteNet.csproj` remains available as a project reference for C# projects that use the managed API directly. Managed library builds and the default NuGet package cache are under `.egp-data/build/managed/gde-litenet`. The standard CMake build stages runtime dependencies in that module directory before copying the addon. The standalone Godot fixture uses its own `.godot` runtime directory. The local upstream checkouts remain available for development and reference.
 
 ## Choose a Godot entry point
 

@@ -3,8 +3,14 @@
 ## Upstream Library: Auburn/FastNoise2
 - **URL**: https://github.com/Auburn/FastNoise2
 - **Vendored Commit**: `c35d6041ce7efc05bc84e26d762f6a38d2dcc71e` (2026-11-05, `Include stdbool.h in the C API header (#211)`)
-- **Local Copy**: `gde-fastnoise2\FastNoise2` (license preserved in `FastNoise2/LICENSE`)
+- **Local Copy**: `D:\EnhancedGodotProject\egp-gde\gde-fastnoise2\FastNoise2` (license preserved in `FastNoise2/LICENSE`)
 - **Transitive Dependency**: Auburn/FastSIMD (fetched by FastNoise2's `src/CMakeLists.txt` via CPM at commit `f7e9ce6fca475731c0a3c115ec29dcfd36886b2a`)
+
+For an offline build, retain a clean FastSIMD checkout with its Git metadata
+under `.egp-data/cache/fastsimd/<full-pin>` from the workspace root. CMake
+checks the revision and worktree before using it. An explicit
+`CPM_FastSIMD_SOURCE` still takes precedence. With no cache or source override,
+FastNoise2 uses its upstream pinned fetch.
 
 ### Files Inspected Locally
 - `FastNoise2/include/FastNoise/FastNoise.h`: `FastNoise::New<T>()`, `FastNoise::NewFromEncodedNodeTree()`
@@ -17,7 +23,7 @@
 - `FastNoise2/README.md`: compiler note recommending `clang-cl` on Windows because MSVC miscompiles FastNoise2 SIMD kernels, and mapping of `SuperSimplex (OpenSimplex2S)`
 
 ## Godot GDExtension References (Local Workspace)
-- `cmake\gde.cmake`
-- `gde-box3d\CMakeLists.txt`, `build_profile.json`, `src/register_types.{h,cpp}`
-- `godot-cpp\test\src\register_types.cpp`
-- `godot-cpp\build_profile.py`
+- `D:\EnhancedGodotProject\egp-gde\cmake\gde.cmake`
+- `D:\EnhancedGodotProject\egp-gde\gde-box3d\CMakeLists.txt`, `build_profile.json`, `src/register_types.{h,cpp}`
+- `D:\EnhancedGodotProject\godot-cpp\test\src\register_types.cpp`
+- `D:\EnhancedGodotProject\godot-cpp\build_profile.py`

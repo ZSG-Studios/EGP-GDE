@@ -1,6 +1,8 @@
 # Friflo ECS and LiteNet for Godot
 
-`FrifloNetSession` is a C# Godot node that connects an existing Friflo `EntityStore` to the transport from `gde-litenet`. Add a project reference to `src/FrifloLiteNet.csproj`. The addon node source is built into that assembly from `addons/gde_friflo_ln_compat/FrifloNetSession.cs`. To install the assembly into this workspace's Godot project, run `dotnet build src/FrifloLiteNet.csproj -c Release -p:InstallFrifloAddon=true` from this module directory.
+`FrifloNetSession` is a C# Godot node that connects an existing Friflo `EntityStore` to the transport from `gde-litenet`. Add a project reference to `src/FrifloLiteNet.csproj`. To install the assembly into this workspace's Godot project, run `dotnet build src/FrifloLiteNet.csproj -c Release -p:InstallFrifloAddon=true` from this module directory.
+
+Library builds and the default NuGet package cache are under `.egp-data/build/managed/gde-friflo-ln-compat`. An explicit artifacts path or `NUGET_PACKAGES` can override the corresponding default. The standalone Godot check uses its own `.godot` runtime directory.
 
 ```csharp
 using Friflo.Engine.ECS;
@@ -27,6 +29,8 @@ On a client, subscribe to `ReplicaSpawned`, `ReplicaStateChanged`, and `ReplicaD
 - Call the session and mutate its ECS store from the Godot main thread. The session polls its own transport node and uses one reliable ordered channel for lifecycle, state, and messages. Application code defines component serialization and message behavior.
 
 ## Loopback check
+
+Install `gde-litenet` and `gde-friflo-ecs` into the sibling game project before building. Pass `GdeProjectDir` for a different installed project, or override the individual addon roots with `LiteNetAddonPath` and `FrifloEcsAddonPath`.
 
 From this module directory, build the test project and run it using the workspace's Godot Mono editor. It starts a host and two clients on loopback.
 

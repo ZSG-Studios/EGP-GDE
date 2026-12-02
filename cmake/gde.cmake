@@ -4,7 +4,7 @@ gde.cmake
 
 Shared plumbing for the `gde-*` GDExtensions under egp-gde/.
 
-    include(../../cmake/gde.cmake)
+    include(../cmake/gde.cmake)
     gde_add_godot_cpp()          # the pinned godot-cpp source and matching EGP API
     gde_add_extension(<name>)    # target `gde-<name>` from src/*.cpp, named for the .gdextension file
     gde_add_tests(<name> [sources...])
@@ -14,6 +14,29 @@ Output goes to egp-project/addons/gde_<name>/bin/<platform>/, beside the module'
 
 set(GDE_ROOT "${CMAKE_CURRENT_LIST_DIR}/..")
 set(GDE_PROJECT_DIR "${GDE_ROOT}/../egp-project" CACHE PATH "Godot project receiving the installed addon")
+set(GDE_MANAGED_BUILD_ROOT "" CACHE PATH "Override the managed build root")
+
+# Standard preset trees share their build root with managed outputs. A custom -B
+# directory stays self-contained unless the caller explicitly supplies a root.
+function(gde_get_managed_build_dir name output)
+	set(managed_root "${GDE_MANAGED_BUILD_ROOT}")
+	if(NOT managed_root)
+		get_filename_component(module_dir "${CMAKE_CURRENT_BINARY_DIR}" DIRECTORY)
+		get_filename_component(native_root "${module_dir}" DIRECTORY)
+		get_filename_component(module_name "${module_dir}" NAME)
+		get_filename_component(native_name "${native_root}" NAME)
+		if(native_name STREQUAL "gdext" AND module_name STREQUAL "gde-${name}")
+			get_filename_component(build_root "${native_root}" DIRECTORY)
+			set(managed_root "${build_root}/managed")
+		endif()
+	endif()
+	if(managed_root)
+		set(config "$<IF:$<CONFIG:Release>,release,debug>")
+		set(${output} "${managed_root}/gde-${name}/${config}" PARENT_SCOPE)
+	else()
+		set(${output} "${CMAKE_CURRENT_BINARY_DIR}/managed" PARENT_SCOPE)
+	endif()
+endfunction()
 
 function(gde_get_engine_api output)
 	if(GODOTCPP_CUSTOM_API_FILE)
@@ -73,6 +96,23 @@ function(gde_add_godot_cpp)
 	add_subdirectory("${godot_cpp_dir}" godot-cpp)
 endfunction()
 
+# Keep linker and compiler symbols next to the build, including when the DLL is
+# written directly to the game addon's runtime directory.
+function(gde_set_symbol_output target)
+	set(symbols "${CMAKE_CURRENT_BINARY_DIR}/symbols")
+	set_target_properties(${target} PROPERTIES
+		PDB_OUTPUT_DIRECTORY "${symbols}"
+		COMPILE_PDB_OUTPUT_DIRECTORY "${symbols}"
+		COMPILE_PDB_NAME "${target}-compile"
+	)
+	get_filename_component(linker_name "${CMAKE_LINKER}" NAME_WE)
+	string(TOLOWER "${linker_name}" linker_name)
+	if(MSVC AND NOT linker_name STREQUAL "lld-link")
+		file(MAKE_DIRECTORY "${symbols}")
+		target_link_options(${target} PRIVATE "/ILK:${symbols}/${target}-$<CONFIG>.ilk")
+	endif()
+endfunction()
+
 function(gde_add_extension name)
 	file(GLOB GDE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
 
@@ -121,8 +161,9 @@ function(gde_add_extension name)
 		OUTPUT_NAME "gde-${name}${suffix}"
 		LIBRARY_OUTPUT_DIRECTORY "${output_dir}"
 		RUNTIME_OUTPUT_DIRECTORY "${output_dir}"
-		PDB_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/symbols"
+		ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/lib"
 	)
+	gde_set_symbol_output(gde-${name})
 
 	# Class reference: doc_classes/*.xml are compiled into the DLL so the editor's help shows them.
 	file(GLOB_RECURSE GDE_DOC_XML CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/doc_classes/*.xml")
@@ -165,6 +206,7 @@ endfunction()
 function(gde_add_tests name)
 	enable_testing()
 	add_executable(gde-${name}-test ${ARGN})
+	gde_set_symbol_output(gde-${name}-test)
 	target_include_directories(gde-${name}-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 	add_test(NAME ${name} COMMAND gde-${name}-test)
 endfunction()

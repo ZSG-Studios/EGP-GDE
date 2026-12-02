@@ -1,0 +1,21 @@
+<Project>
+  <PropertyGroup>
+    <FrifloEcsIncludeAdapter Condition="'$(FrifloEcsIncludeAdapter)' == ''">true</FrifloEcsIncludeAdapter>
+    <_FrifloEcsManagedDir>$(MSBuildThisFileDirectory)managed/</_FrifloEcsManagedDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Friflo.Engine.ECS" HintPath="$(_FrifloEcsManagedDir)Friflo.Engine.ECS.dll" Private="true" />
+    <Reference Include="Friflo.Json.Burst" HintPath="$(_FrifloEcsManagedDir)Friflo.Json.Burst.dll" Private="true" />
+    <Reference Include="Friflo.Json.Fliox" HintPath="$(_FrifloEcsManagedDir)Friflo.Json.Fliox.dll" Private="true" />
+    <Reference Include="Friflo.Json.Fliox.Annotation" HintPath="$(_FrifloEcsManagedDir)Friflo.Json.Fliox.Annotation.dll" Private="true" />
+    <Reference Include="GodotFrifloEcs" HintPath="$(_FrifloEcsManagedDir)GodotFrifloEcs.dll" Private="true"
+               Condition="'$(FrifloEcsIncludeAdapter)' == 'true'" />
+    <_FrifloEcsRequired Include="$(_FrifloEcsManagedDir)Friflo.Engine.ECS.dll;$(_FrifloEcsManagedDir)Friflo.Json.Burst.dll;$(_FrifloEcsManagedDir)Friflo.Json.Fliox.dll;$(_FrifloEcsManagedDir)Friflo.Json.Fliox.Annotation.dll" />
+    <_FrifloEcsRequired Include="$(_FrifloEcsManagedDir)GodotFrifloEcs.dll"
+                       Condition="'$(FrifloEcsIncludeAdapter)' == 'true'" />
+  </ItemGroup>
+  <Target Name="CheckInstalledFrifloEcs" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('%(_FrifloEcsRequired.Identity)')"
+           Text="Missing installed Friflo ECS dependency %(_FrifloEcsRequired.Identity). Install the gde-friflo-ecs addon before building." />
+  </Target>
+</Project>
