@@ -1,0 +1,40 @@
+[submodule "godot-cpp"]
+	path = godot-cpp
+	url = https://github.com/godotengine/godot-cpp.git
+	shallow = true
+[submodule "gde-box2d/box2d"]
+	path = gde-box2d/box2d
+	url = https://github.com/erincatto/box2d.git
+	shallow = true
+[submodule "gde-box3d/box3d"]
+	path = gde-box3d/box3d
+	url = https://github.com/erincatto/box3d.git
+	shallow = true
+[submodule "gde-fastnoise2/FastNoise2"]
+	path = gde-fastnoise2/FastNoise2
+	url = https://github.com/Auburn/FastNoise2.git
+	shallow = true
+[submodule "gde-friflo-ecs/Friflo.Engine.ECS"]
+	path = gde-friflo-ecs/Friflo.Engine.ECS
+	url = https://github.com/friflo/Friflo.Engine.ECS.git
+	shallow = true
+[submodule "gde-glaze/glaze"]
+	path = gde-glaze/glaze
+	url = https://github.com/stephenberry/glaze.git
+	shallow = true
+[submodule "gde-litenet/LiteEntitySystem"]
+	path = gde-litenet/LiteEntitySystem
+	url = https://github.com/RevenantX/LiteEntitySystem.git
+	shallow = true
+[submodule "gde-litenet/LiteNetLib"]
+	path = gde-litenet/LiteNetLib
+	url = https://github.com/RevenantX/LiteNetLib.git
+	shallow = true
+[submodule "gde-opus/opus"]
+	path = gde-opus/opus
+	url = https://github.com/xiph/opus.git
+	shallow = true
+[submodule "gde-limboai/limboai"]
+	path = gde-limboai/limboai
+	url = https://github.com/limbonaut/limboai.git
+	shallow = true
