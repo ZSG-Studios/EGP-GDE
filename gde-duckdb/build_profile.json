@@ -1,0 +1,12 @@
+{
+  "enabled_classes": [
+    "Engine",
+    "FileAccess",
+    "OS",
+    "Object",
+    "ProjectSettings",
+    "RefCounted",
+    "SceneTree",
+    "WorkerThreadPool"
+  ]
+}

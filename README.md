@@ -84,6 +84,7 @@ Run these commands from the workspace root in an x64 Visual Studio Developer Com
 | `gde-fastnoise2` | FastNoise2 | C++ GDExtension (clang-cl) |
 | `gde-opus` | libopus | C++ GDExtension |
 | `gde-gpui` | gpui-kit-cpp | C++ GDExtension |
+| [`gde-duckdb`](gde-duckdb) | DuckDB v2.0.1 | Optional Windows x64 C++ GDExtension and C# wrapper |
 | `gde-limboai` | LimboAI v1.8.1 | C++ GDExtension |
 | `gde-box2d` | Box2D v3.2.0 (godot-box2d) | C++ GDExtension, 2D physics server, with snapshot and restore for rollback |
 | `gde-box3d` | Box3D (on a godot-box2d base) | C++ GDExtension, 3D physics server, with the Box3D-native API behind `Box3DNative` |

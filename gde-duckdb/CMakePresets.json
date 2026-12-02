@@ -1,0 +1,12 @@
+{
+  "version": 10,
+  "include": ["../cmake/CMakePresets.json"],
+  "configurePresets": [
+    { "name": "windows-debug", "inherits": "gde-windows-debug" },
+    { "name": "windows-release", "inherits": "gde-windows-release" }
+  ],
+  "buildPresets": [
+    { "name": "windows-debug", "configurePreset": "windows-debug" },
+    { "name": "windows-release", "configurePreset": "windows-release" }
+  ]
+}

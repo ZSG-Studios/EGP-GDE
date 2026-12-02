@@ -1,0 +1,13 @@
+config_version=5
+
+[application]
+config/name="EGP DuckDB Fixture"
+run/main_scene="res://test_duckdb.tscn"
+config/features=PackedStringArray("4.8", "C#", "Forward Plus")
+
+[dotnet]
+project/assembly_name="DuckDBFixture"
+
+[physics]
+2d/physics_engine="Dummy"
+3d/physics_engine="Dummy"
