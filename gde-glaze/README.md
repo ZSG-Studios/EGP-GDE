@@ -2,7 +2,10 @@
 
 GDExtension `gde_glaze` wrapping [Glaze](https://github.com/stephenberry/glaze) (JSON + compile-time reflection, header-only, C++23).
 
-- Class `GlazeJSON` (RefCounted): `stringify(Variant, prettify=false) -> String`, `parse(String) -> Variant`, `validate(String) -> Error`, `get_last_error() -> String`.
+- `GlazeJSON` exposes `stringify`, `parse`, `parse_utf8`, `validate` and `get_last_error`. Length-aware `parse_utf8` accepts raw file bytes and detects malformed UTF-8 and embedded NUL bytes.
+- `GlazeJSON` also exposes JSON Pointer and Glaze JMESPath selection, JSON Patch, Merge Patch, and encoding and decoding for SQLite JSONB.
+- `GlazeBEVE` exposes `encode`, `decode`, `encode_packed`, `decode_packed` and `get_last_error`. Each call processes one document. The typed path preserves packed byte, Int32, Int64, Float32 and Float64 arrays.
+- Managed wrappers live under `csharp/` and are installed with the addon. See the [API coverage ledger](API_COVERAGE.md) for native-only and conditional capabilities.
 - The library headers are exposed to other C++ modules through the CMake target `gde::glaze` (struct (de)serialization with `glz::write_json` / `glz::read_json`).
 
 ## Build
@@ -11,15 +14,15 @@ GDExtension `gde_glaze` wrapping [Glaze](https://github.com/stephenberry/glaze) 
 egp-tools\build-gdext.bat glaze debug      (or: release)
 ```
 
-Output: `egp-project\addons\gde_glaze\bin\windows\gde-glaze.windows.template_debug.x86_64.dll` plus the generated `gde_glaze.gdextension` beside it. The extension is not enabled in `project.godot`; add `res://addons/gde_glaze/bin/gde_glaze.gdextension` under `[editor_plugins]` once the editor builds.
+The builder installs the DLL and generated `.gdextension` under `egp-project/addons/gde_glaze/bin`. Use the matching Godot editor to import the project and register the native extension.
 
-Test: `build\windows-debug\gde-glaze-test.exe` (also registered with ctest).
+Run `ctest --test-dir <module-build-dir> --output-on-failure` to exercise the two native suites. The Godot fixtures are `res://tests/glaze/test_glaze_codec.tscn` and `res://tests/glaze/test_glaze_query.tscn`. The separate benchmark scene is `res://tests/glaze/benchmark_glaze.tscn`.
 
 ## Notes
 
-- Numbers: integers keep the full 64-bit range (`glz::generic_u64`); on parse, whole numbers become `int`, others `float`.
-- Dictionaries become JSON objects (keys via their string form), Arrays and packed/vector/rect types become arrays, any other Variant is written as its text form.
-- Glaze's reflection is compile-time only; C# code cannot reflect its own types through it. Use this class for Variant <-> JSON, or C++ for struct serialization.
+- Godot integers retain the full signed 64-bit range. Exact unsigned values decoded above `long.MaxValue` fail Variant conversion. See the coverage ledger for Glaze's floating-point fallback.
+- Dictionary keys are encoded as strings. Arrays, packed arrays, and supported vectors and rectangles use array representations. Color retains its text representation. Unsupported Variant types set the codec error. The handwritten C# serializers throw FormatException.
+- Glaze's reflection is a C++ compile-time feature. Use `gde::glaze` for native typed struct serialization.
 - Only the module sources compile as C++23; godot-cpp stays C++17.
 
 Files: `glaze/` is the unmodified upstream clone (MIT), see `NOTICE.md`.

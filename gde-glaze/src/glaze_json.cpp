@@ -6,63 +6,61 @@
 
 #include "variant_glaze.h"
 
-#include <string>
+#include <string_view>
 
 using namespace godot;
 
 void GlazeJSON::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("stringify", "value", "prettify"), &GlazeJSON::stringify, DEFVAL(false));
 	ClassDB::bind_method(D_METHOD("parse", "json"), &GlazeJSON::parse);
+	ClassDB::bind_method(D_METHOD("parse_utf8", "json"), &GlazeJSON::parse_utf8);
+	ClassDB::bind_method(D_METHOD("select_pointer", "json", "pointer"), &GlazeJSON::select_pointer);
+	ClassDB::bind_method(D_METHOD("select_jmespath", "json", "expression"), &GlazeJSON::select_jmespath);
+	ClassDB::bind_method(D_METHOD("apply_patch", "json", "patch"), &GlazeJSON::apply_patch);
+	ClassDB::bind_method(D_METHOD("apply_merge_patch", "json", "patch"), &GlazeJSON::apply_merge_patch);
+	ClassDB::bind_method(D_METHOD("encode_jsonb", "value"), &GlazeJSON::encode_jsonb);
+	ClassDB::bind_method(D_METHOD("decode_jsonb", "bytes"), &GlazeJSON::decode_jsonb);
 	ClassDB::bind_method(D_METHOD("validate", "json"), &GlazeJSON::validate);
 	ClassDB::bind_method(D_METHOD("get_last_error"), &GlazeJSON::get_last_error);
 }
 
-// A godot::String cannot be a static global: its constructor calls into the engine, which is not
-// bound yet while the library is being loaded. Keep the text in a plain buffer instead.
-static std::string _last_error;
-
-static void _set_last_error(const String &p_err) {
-	const CharString utf8 = p_err.utf8();
-	_last_error.assign(utf8.get_data(), utf8.length());
-}
-
 String GlazeJSON::stringify(const Variant &value, bool prettify) {
+	last_error = String();
 	glz::generic_u64 tree;
-	String err;
-	if (!gde::variant_to_generic(value, tree, err)) {
-		_set_last_error(err);
+	if (!gde::variant_to_generic(value, tree, last_error)) {
 		return String();
 	}
-	const String json = gde::write_json(tree, prettify, err);
-	if (err.length() > 0) {
-		_set_last_error(err);
-		return String();
-	}
-	return json;
+	return gde::write_json(tree, prettify, last_error);
 }
 
 Variant GlazeJSON::parse(const String &json) {
+	const CharString utf8 = json.utf8();
+	return parse_bytes(std::string_view(utf8.get_data(), utf8.length()));
+}
+
+Variant GlazeJSON::parse_utf8(const PackedByteArray &json) {
+	return parse_bytes(json.is_empty() ? std::string_view{} :
+										  std::string_view(reinterpret_cast<const char *>(json.ptr()), json.size()));
+}
+
+Variant GlazeJSON::parse_bytes(std::string_view json) {
+	last_error = String();
 	glz::generic_u64 tree;
-	String err;
-	if (!gde::read_json(json.utf8().get_data(), tree, err)) {
-		_set_last_error(err);
+	if (!gde::read_json(json, tree, last_error)) {
 		return Variant();
 	}
 	Variant out;
-	gde::generic_to_variant(tree, out);
-	return out;
+	return gde::generic_to_variant(tree, out, last_error) ? out : Variant();
 }
 
 Error GlazeJSON::validate(const String &json) {
+	last_error = String();
 	glz::generic_u64 tree;
-	String err;
-	if (!gde::read_json(json.utf8().get_data(), tree, err)) {
-		_set_last_error(err);
-		return ERR_PARSE_ERROR;
-	}
-	return OK;
+	const CharString utf8 = json.utf8();
+	return gde::read_json(std::string_view(utf8.get_data(), utf8.length()), tree, last_error) ?
+			OK : ERR_PARSE_ERROR;
 }
 
 String GlazeJSON::get_last_error() {
-	return String::utf8(_last_error.c_str());
+	return last_error;
 }

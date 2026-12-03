@@ -1,6 +1,7 @@
 #include "variant_glaze.h"
 
 #include <glaze/json.hpp>
+#include <limits>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/char_string.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
@@ -17,37 +18,59 @@ using godot::Variant;
 
 namespace {
 
+constexpr size_t MAX_VARIANT_DEPTH = 128;
+bool convert_variant(const Variant &value, glz::generic_u64 &out, String &err, size_t depth);
+
 std::string to_std(const String &s) {
 	const CharString utf8 = s.utf8();
 	return std::string(utf8.get_data(), utf8.length());
 }
 
-void dictionary_to_generic(const Dictionary &dict, glz::generic_u64 &out) {
+bool to_godot(const std::string &text, String &out, String &err) {
+	if (text.find('\0') != std::string::npos) {
+		err = "A decoded string contains an embedded NUL, which Godot cannot preserve through UTF-8 conversion.";
+		return false;
+	}
+	if (!glz::validate_utf8(text.data(), text.size())) {
+		err = "A decoded string contains malformed UTF-8.";
+		return false;
+	}
+	out = String::utf8(text.c_str(), static_cast<int>(text.size()));
+	return true;
+}
+
+bool dictionary_to_generic(const Dictionary &dict, glz::generic_u64 &out, String &err, size_t depth) {
 	out = glz::generic_u64::object_t{};
 	const Array keys = dict.keys();
 	for (int i = 0; i < keys.size(); i++) {
 		glz::generic_u64 child;
-		String unused;
-		variant_to_generic(dict[keys[i]], child, unused);
+		if (!convert_variant(dict[keys[i]], child, err, depth + 1)) {
+			return false;
+		}
 		out[to_std(keys[i].stringify())] = std::move(child);
 	}
+	return true;
 }
 
-void array_to_generic(const Array &array, glz::generic_u64 &out) {
+bool array_to_generic(const Array &array, glz::generic_u64 &out, String &err, size_t depth) {
 	out = glz::generic_u64::array_t{};
 	auto &items = out.get_array();
 	items.reserve(array.size());
 	for (int i = 0; i < array.size(); i++) {
 		glz::generic_u64 child;
-		String unused;
-		variant_to_generic(array[i], child, unused);
+		if (!convert_variant(array[i], child, err, depth + 1)) {
+			return false;
+		}
 		items.push_back(std::move(child));
 	}
+	return true;
 }
 
-} // namespace
-
-bool variant_to_generic(const Variant &value, glz::generic_u64 &out, String &err) {
+bool convert_variant(const Variant &value, glz::generic_u64 &out, String &err, size_t depth) {
+	if (depth > MAX_VARIANT_DEPTH) {
+		err = "Variant nesting exceeds the maximum depth of 128.";
+		return false;
+	}
 	switch (value.get_type()) {
 		case Variant::NIL:
 			out = glz::generic_u64{};
@@ -73,66 +96,112 @@ bool variant_to_generic(const Variant &value, glz::generic_u64 &out, String &err
 			out = to_std(String(value));
 			return true;
 		case Variant::DICTIONARY:
-			dictionary_to_generic(static_cast<Dictionary>(value), out);
-			return true;
+			return dictionary_to_generic(static_cast<Dictionary>(value), out, err, depth);
 		case Variant::ARRAY:
-			array_to_generic(static_cast<Array>(value), out);
+			return array_to_generic(static_cast<Array>(value), out, err, depth);
+		case Variant::VECTOR2: {
+			const godot::Vector2 v = value;
+			return array_to_generic(Array::make(v.x, v.y), out, err, depth);
+		}
+		case Variant::VECTOR2I: {
+			const godot::Vector2i v = value;
+			return array_to_generic(Array::make(v.x, v.y), out, err, depth);
+		}
+		case Variant::VECTOR3: {
+			const godot::Vector3 v = value;
+			return array_to_generic(Array::make(v.x, v.y, v.z), out, err, depth);
+		}
+		case Variant::VECTOR3I: {
+			const godot::Vector3i v = value;
+			return array_to_generic(Array::make(v.x, v.y, v.z), out, err, depth);
+		}
+		case Variant::VECTOR4: {
+			const godot::Vector4 v = value;
+			return array_to_generic(Array::make(v.x, v.y, v.z, v.w), out, err, depth);
+		}
+		case Variant::VECTOR4I: {
+			const godot::Vector4i v = value;
+			return array_to_generic(Array::make(v.x, v.y, v.z, v.w), out, err, depth);
+		}
+		case Variant::RECT2: {
+			const godot::Rect2 r = value;
+			return array_to_generic(Array::make(r.position.x, r.position.y, r.size.x, r.size.y), out, err, depth);
+		}
+		case Variant::RECT2I: {
+			const godot::Rect2i r = value;
+			return array_to_generic(Array::make(r.position.x, r.position.y, r.size.x, r.size.y), out, err, depth);
+		}
+		case Variant::COLOR:
+			// Retain the established text representation, including within packed color arrays.
+			out = to_std(value.stringify());
 			return true;
-		case Variant::VECTOR2:
-		case Variant::VECTOR2I:
-		case Variant::VECTOR3:
-		case Variant::VECTOR3I:
-		case Variant::VECTOR4:
-		case Variant::VECTOR4I:
-		case Variant::RECT2:
-		case Variant::RECT2I:
-			// Vectors and rects become float arrays, the same shape Godot's own JSON gives them
+		case Variant::PACKED_BYTE_ARRAY:
+		case Variant::PACKED_INT32_ARRAY:
+		case Variant::PACKED_INT64_ARRAY:
+		case Variant::PACKED_FLOAT32_ARRAY:
 		case Variant::PACKED_FLOAT64_ARRAY:
 		case Variant::PACKED_VECTOR2_ARRAY:
 		case Variant::PACKED_VECTOR3_ARRAY:
+		case Variant::PACKED_VECTOR4_ARRAY:
 		case Variant::PACKED_COLOR_ARRAY:
 		case Variant::PACKED_STRING_ARRAY:
-			// Array(Variant) turns vector, rect and packed types into a plain Array
-			array_to_generic(Array(value), out);
-			return true;
+			return array_to_generic(Array(value), out, err, depth);
 		default:
-			break;
+			err = String("Unsupported Godot Variant type: ") + Variant::get_type_name(value.get_type()) + ".";
+			return false;
 	}
-	// Objects, callables, RIDs and anything else have no JSON shape; keep their text so data isn't lost.
-	out = to_std(value.stringify());
-	return true;
 }
 
-void generic_to_variant(const glz::generic_u64 &value, Variant &out) {
+} // namespace
+
+bool variant_to_generic(const Variant &value, glz::generic_u64 &out, String &err) {
+	return convert_variant(value, out, err, 0);
+}
+
+bool generic_to_variant(const glz::generic_u64 &value, Variant &out, String &err) {
 	if (value.is_null()) {
 		out = Variant();
 	} else if (const bool *b = value.get_if<bool>()) {
 		out = *b;
 	} else if (const uint64_t *u = value.get_if<uint64_t>()) {
+		if (*u > static_cast<uint64_t>(std::numeric_limits<int64_t>::max())) {
+			err = "An unsigned integer exceeds Godot's signed 64-bit Variant range.";
+			return false;
+		}
 		out = static_cast<int64_t>(*u);
 	} else if (const int64_t *i = value.get_if<int64_t>()) {
 		out = *i;
 	} else if (const double *d = value.get_if<double>()) {
 		out = *d;
 	} else if (const std::string *s = value.get_if<std::string>()) {
-		out = String::utf8(s->c_str(), static_cast<int>(s->size()));
+		String decoded;
+		if (!to_godot(*s, decoded, err)) {
+			return false;
+		}
+		out = decoded;
 	} else if (value.is_array()) {
 		Array array;
 		for (const auto &item : value.get_array()) {
 			Variant child;
-			generic_to_variant(item, child);
+			if (!generic_to_variant(item, child, err)) {
+				return false;
+			}
 			array.push_back(child);
 		}
 		out = array;
 	} else {
 		Dictionary dict;
 		for (const auto &[key, item] : value.get_object()) {
+			String decoded_key;
 			Variant child;
-			generic_to_variant(item, child);
-			dict[String::utf8(key.c_str(), static_cast<int>(key.size()))] = child;
+			if (!to_godot(key, decoded_key, err) || !generic_to_variant(item, child, err)) {
+				return false;
+			}
+			dict[decoded_key] = child;
 		}
 		out = dict;
 	}
+	return true;
 }
 
 String write_json(const glz::generic_u64 &value, bool prettify, String &err) {
@@ -152,7 +221,23 @@ String write_json(const glz::generic_u64 &value, bool prettify, String &err) {
 }
 
 bool read_json(std::string_view json, glz::generic_u64 &out, String &err) {
-	const glz::error_ctx ec = glz::read_json(out, json);
+	if (json.empty()) {
+		err = "JSON input is empty.";
+		return false;
+	}
+	struct StrictJsonOptions : glz::opts {
+		bool validate_trailing_whitespace = true;
+	};
+	constexpr auto strict = [] {
+		StrictJsonOptions options;
+		options.null_terminated = false;
+		return options;
+	}();
+	if (json.find('\0') != std::string_view::npos) {
+		err = "JSON text contains a raw NUL byte.";
+		return false;
+	}
+	const glz::error_ctx ec = glz::read<strict>(out, json);
 	if (ec) {
 		err = String::utf8(glz::format_error(ec, json).c_str());
 		return false;

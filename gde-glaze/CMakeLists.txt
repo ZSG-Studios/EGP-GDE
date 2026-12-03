@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(gde-glaze LANGUAGES CXX)
+enable_testing()
 
 include(${CMAKE_CURRENT_LIST_DIR}/../cmake/gde.cmake)
 gde_add_godot_cpp()
@@ -16,9 +17,15 @@ endif()
 
 gde_add_extension(glaze)
 gde_add_csharp(glaze)
+set(glaze_addon_dir "${GDE_PROJECT_DIR}/addons/gde_glaze")
+configure_file(NOTICE.md "${glaze_addon_dir}/NOTICE.md" COPYONLY)
+configure_file(licenses/glaze-LICENSE.txt "${glaze_addon_dir}/licenses/glaze-LICENSE.txt" COPYONLY)
 set_target_properties(gde-glaze PROPERTIES CXX_STANDARD 23)
 target_link_libraries(gde-glaze PRIVATE gde::glaze)
 
 gde_add_tests(glaze tests/test_glaze.cpp)
 target_link_libraries(gde-glaze-test PRIVATE gde::glaze)
 set_target_properties(gde-glaze-test PROPERTIES CXX_STANDARD 23)
+
+gde_add_tests(glaze-formats tests/test_glaze_formats.cpp)
+target_link_libraries(gde-glaze-formats-test PRIVATE gde::glaze)

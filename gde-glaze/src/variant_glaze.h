@@ -16,7 +16,7 @@ namespace gde {
 bool variant_to_generic(const godot::Variant &value, glz::generic_u64 &out, godot::String &err);
 
 // Fills `out` from `value`: objects become Dictionaries, arrays become Arrays, numbers become INT or FLOAT.
-void generic_to_variant(const glz::generic_u64 &value, godot::Variant &out);
+bool generic_to_variant(const glz::generic_u64 &value, godot::Variant &out, godot::String &err);
 
 godot::String write_json(const glz::generic_u64 &value, bool prettify, godot::String &err);
 bool read_json(std::string_view json, glz::generic_u64 &out, godot::String &err);

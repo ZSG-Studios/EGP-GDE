@@ -6,6 +6,7 @@
 #include <godot_cpp/godot.hpp>
 
 #include "glaze_json.h"
+#include "glaze_beve.h"
 
 using namespace godot;
 
@@ -15,6 +16,7 @@ void initialize_gde_glaze_module(ModuleInitializationLevel p_level) {
 	}
 
 	GDREGISTER_CLASS(GlazeJSON);
+	GDREGISTER_CLASS(GlazeBEVE);
 }
 
 void uninitialize_gde_glaze_module(ModuleInitializationLevel p_level) {
