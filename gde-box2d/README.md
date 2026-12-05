@@ -18,7 +18,7 @@ extension is enabled.
 ## Requirements
 
 - Godot 4.7 or later
-- To build from source: CMake 3.24 or later, Git and Python 3
+- To build from source: the workspace-qualified xmake, a C++ compiler, Git and Python 3
 
 ## Installation
 
@@ -38,32 +38,17 @@ extension has loaded, which makes the dropdown a quick way to confirm the instal
 
 ## Building from source
 
-```bash
-cmake --preset windows-debug
-cmake --build --preset windows-debug
+```sh
+# Run from the integration workspace root with a matching editor/API.
+xmake f -p linux -a x86_64 -m debug --egp_editor=/absolute/verified/editor
+xmake build -j2 egp-addon-box2d
 ```
 
-Run the preset commands from `egp-gde/gde-box2d/`. Build intermediates go under
-`.egp-data/build/gdext/gde-box2d/<preset>/` and the native library goes into the project addon.
-The extension links the Box2D source vendored in `box2d/`.
-
-| Preset suffix | Godot target | Use |
-|---|---|---|
-| `-debug` | `template_debug` | running in the editor, and debug exports |
-| `-release` | `template_release` | release exports |
-
-The target is the `GODOTCPP_TARGET` cache variable. **Use `template_debug`, not `editor`.** The
-manifest maps Godot's `.debug` feature tag to the `template_debug` filenames, so an `editor` build
-produces a name that no manifest entry matches. The extension then fails to load silently and
-physics falls back to Godot Physics.
+Run from the workspace root. Intermediates live under the configured `.egp-data/build/xmake/<plat>/<arch>/<mode>/gde`, and installation stays in the isolated install project. The extension consumes the pinned Box2D adapter. Select `-m debug` or `-m release`; runtime manifests retain the expected template_debug/template_release filenames.
 
 ## Testing
 
-Run native CTest from the workspace root after building the matching preset.
-
-```bat
-ctest --test-dir .egp-data\build\gdext\gde-box2d\windows-debug --output-on-failure
-```
+Build and run the focused native fixtures through xmake, for example `xmake run -j2 egp-test-box2d-body`. `egp-native-tests` aggregates the registered offline native fixtures. Windows compilation/runtime acceptance is separate from Linux evidence.
 
 The managed `box2d-level` and `box2d-solver` cases exercise the installed addon. Use the staged
 project and runner described in the [validation guide](../../egp-validation/README.md).

@@ -51,9 +51,22 @@ public:
 		}
 	};
 
-	struct ObjectAndOverlapCount {
+	struct OverlapData {
 		Box3DCollisionObject3D *object = nullptr;
+		Type other_type = Type::RIGIDBODY;
+		RID other_rid;
+		ObjectID other_instance_id;
+		int32_t other_shape_index = 0;
+		int32_t self_shape_index = 0;
 		int count = 0;
+	};
+
+	struct PendingOverlapEvent {
+		Type other_type = Type::RIGIDBODY;
+		RID other_rid;
+		ObjectID other_instance_id;
+		int32_t other_shape_index = 0;
+		int32_t self_shape_index = 0;
 	};
 
 	Box3DArea3D();
@@ -63,8 +76,12 @@ public:
 
 	void update_area_step_list();
 
+	bool has_overlaps() const { return !overlaps.is_empty(); }
+
 	void add_overlap(Box3DShapeInstance *p_other_shape, Box3DShapeInstance *p_self_shape);
 	void remove_overlap(Box3DShapeInstance *p_other_shape, Box3DShapeInstance *p_self_shape, bool p_refresh_overrides = true);
+	void remove_overlaps_for_shape_instance(const Box3DShapeInstance *p_shape_instance, bool p_refresh_overrides = true);
+	void remove_overlaps_for_object(Box3DCollisionObject3D *p_object, bool p_refresh_overrides = true);
 	void update_overlaps(bool p_refresh_overrides = true);
 	void refresh_restored_state();
 
@@ -72,6 +89,13 @@ public:
 			Type p_type,
 			PhysicsServer3D::AreaBodyStatus p_status,
 			Box3DCollisionObject3D *p_other_object,
+			int32_t p_other_shape_index,
+			int32_t p_self_shape_index);
+	void report_event(
+			Type p_type,
+			PhysicsServer3D::AreaBodyStatus p_status,
+			const RID &p_other_rid,
+			ObjectID p_other_instance_id,
 			int32_t p_other_shape_index,
 			int32_t p_self_shape_index);
 
@@ -137,7 +161,9 @@ protected:
 	void on_added_to_space() override;
 	void on_remove_from_space() override;
 
-	HashMap<ShapePair, ObjectAndOverlapCount, ShapePair> overlaps;
+	void remove_overlap_pair(const ShapePair &p_pair, int p_decrement = 1, bool p_refresh_overrides = true);
+
+	HashMap<ShapePair, OverlapData, ShapePair> overlaps;
 	HashMap<Box3DCollisionObject3D *, int> object_overlap_count;
 
 	uint64_t modify_mask_bits(uint32_t p_mask) override;

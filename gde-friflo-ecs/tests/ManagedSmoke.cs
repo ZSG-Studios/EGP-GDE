@@ -37,6 +37,7 @@ public partial class ManagedSmoke : Node
         var tickEntity = store.CreateEntity(new SmokeTick());
         int managedTicks = 0;
         int nativeTicks = 0;
+        int removableTicks = 0;
         long tick = 0;
         double elapsed = 0;
         world.PhysicsTick += (delta, index) =>
@@ -46,6 +47,8 @@ public partial class ManagedSmoke : Node
             elapsed = delta;
             tickEntity.GetComponent<SmokeTick>().Value = index;
         };
+        void CountRemovableTick(double delta, long index) => removableTicks++;
+        world.PhysicsTick += CountRemovableTick;
 
         AddChild(world);
         Node host = world.GetChild(0, true);
@@ -56,6 +59,16 @@ public partial class ManagedSmoke : Node
         Require(managedTicks == nativeTicks && tick == managedTicks, "managed callback matches the native physics count");
         Require(Math.Abs(elapsed - 2.0 / Engine.PhysicsTicksPerSecond) < 0.004 &&
             tickEntity.GetComponent<SmokeTick>().Value == tick, "native tick carries accumulated time and drives a real ECS component");
+
+        Require(removableTicks == managedTicks, "both managed subscribers receive ticks before removal");
+        world.PhysicsTick -= CountRemovableTick;
+        int beforeRemoval = managedTicks;
+        int removedCount = removableTicks;
+        await WaitForTicks(() => managedTicks >= beforeRemoval + 2);
+        Require(removableTicks == removedCount, "removed subscriber stays idle while the world is in the tree");
+        Require(managedTicks == nativeTicks && tick == managedTicks &&
+            tickEntity.GetComponent<SmokeTick>().Value == tick,
+            "retained subscriber and ECS component advance once per native tick after removal");
 
         RemoveChild(world);
         int detachedTicks = managedTicks;
@@ -68,6 +81,7 @@ public partial class ManagedSmoke : Node
         await WaitForTicks(() => managedTicks > detachedTicks);
         Require(ReferenceEquals(world.Store, store) && tick == 1 && managedTicks == nativeTicks,
             "re-entry reattaches one callback, preserves store, and restarts native tick numbering");
+        Require(removableTicks == removedCount, "tree re-entry does not restore the removed subscriber");
         world.QueueFree();
     }
 

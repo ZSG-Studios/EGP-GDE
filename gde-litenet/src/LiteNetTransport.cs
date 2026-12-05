@@ -72,11 +72,13 @@ public partial class LiteNetTransport : Node, INetEventListener
     }
 
     private NetManager? _netManager;
+    private NetManager? _pollingManager;
     private readonly NetDataWriter _writer = new();
     private readonly Queue<IncomingPacket> _incomingPackets = new();
 
     private readonly Dictionary<int, NetPeer> _idToPeer = new();
-    private readonly Dictionary<NetPeer, int> _peerToId = new();
+    private readonly Dictionary<NetPeer, int> _peerToId = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<NetPeer> _admittedPeers = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<int> _knownRemotePeers = new();
 
     private LiteNetConnectionStatus _connectionStatus = LiteNetConnectionStatus.Disconnected;
@@ -131,7 +133,15 @@ public partial class LiteNetTransport : Node, INetEventListener
     public Error CreateLoopbackServer(int port = 0, int maxClients = 32, string connectionKey = "GodotLiteNet", byte channelsCount = 4)
         => StartServer(port, maxClients, connectionKey, channelsCount, loopbackOnly: true);
 
-    private Error StartServer(int port, int maxClients, string connectionKey, byte channelsCount, bool loopbackOnly)
+    /// <summary>Hosts on one explicit IPv4 address with IPv6 disabled.</summary>
+    public Error CreateBoundIpv4Server(IPAddress bindAddress, int port, int maxClients = 32,
+        string connectionKey = "GodotLiteNet", byte channelsCount = 4)
+        => IsExplicitIpv4(bindAddress)
+            ? StartServer(port, maxClients, connectionKey, channelsCount, loopbackOnly: false, bindAddress)
+            : Error.InvalidParameter;
+
+    private Error StartServer(int port, int maxClients, string connectionKey, byte channelsCount, bool loopbackOnly,
+        IPAddress? bindAddress = null)
     {
         if (_connectionStatus != LiteNetConnectionStatus.Disconnected)
         {
@@ -152,7 +162,12 @@ public partial class LiteNetTransport : Node, INetEventListener
         _channelsCount = channelsCount;
 
         _netManager = CreateNetManager(channelsCount);
-        if (!(loopbackOnly ? _netManager.Start(IPAddress.Loopback, IPAddress.IPv6Loopback, port) : _netManager.Start(port)))
+        if (bindAddress != null)
+            _netManager.IPv6Enabled = false;
+        bool started = bindAddress != null || loopbackOnly
+            ? _netManager.Start(bindAddress ?? IPAddress.Loopback, IPAddress.IPv6Loopback, port)
+            : _netManager.Start(port);
+        if (!started)
         {
             _netManager = null;
             _isServer = false;
@@ -166,6 +181,21 @@ public partial class LiteNetTransport : Node, INetEventListener
 
     /// <summary>Connects to a host.</summary>
     public Error CreateClient(string address, int port, string connectionKey = "GodotLiteNet", byte channelsCount = 4)
+        => StartClient(address, port, connectionKey, channelsCount);
+
+    /// <summary>Connects to an IPv4 endpoint from an explicit local IPv4 and an ephemeral port.</summary>
+    public Error CreateBoundIpv4Client(IPAddress bindAddress, IPAddress address, int port,
+        string connectionKey = "GodotLiteNet", byte channelsCount = 4)
+        => IsExplicitIpv4(bindAddress) && IsExplicitIpv4(address)
+            ? StartClient(address.ToString(), port, connectionKey, channelsCount, bindAddress)
+            : Error.InvalidParameter;
+
+    private static bool IsExplicitIpv4(IPAddress? address) =>
+        address?.AddressFamily == AddressFamily.InterNetwork && !address.Equals(IPAddress.Any) &&
+        !address.Equals(IPAddress.Broadcast);
+
+    private Error StartClient(string address, int port, string connectionKey, byte channelsCount,
+        IPAddress? bindAddress = null)
     {
         if (_connectionStatus != LiteNetConnectionStatus.Disconnected)
         {
@@ -185,7 +215,14 @@ public partial class LiteNetTransport : Node, INetEventListener
         _channelsCount = channelsCount;
 
         _netManager = CreateNetManager(channelsCount);
-        if (!_netManager.Start())
+        bool localName = string.Equals(address, "localhost", StringComparison.OrdinalIgnoreCase);
+        bool localAddress = IPAddress.TryParse(address, out IPAddress? destination) && IPAddress.IsLoopback(destination);
+        if (bindAddress != null || (localAddress && destination?.AddressFamily == AddressFamily.InterNetwork))
+            _netManager.IPv6Enabled = false;
+        bool started = bindAddress != null || localName || localAddress
+            ? _netManager.Start(bindAddress ?? IPAddress.Loopback, IPAddress.IPv6Loopback, 0)
+            : _netManager.Start();
+        if (!started)
         {
             _netManager = null;
             return Error.CantCreate;
@@ -194,7 +231,7 @@ public partial class LiteNetTransport : Node, INetEventListener
         NetPeer? serverPeer;
         try
         {
-            serverPeer = _netManager.Connect(address, port, _connectionKey);
+            serverPeer = _netManager.Connect(localName ? "localhost" : address, port, _connectionKey);
         }
         catch (SocketException)
         {
@@ -224,7 +261,20 @@ public partial class LiteNetTransport : Node, INetEventListener
     }
 
     /// <summary>Processes network events now, in addition to the automatic once-per-frame poll.</summary>
-    public void Poll() => _netManager?.PollEvents();
+    public void Poll()
+    {
+        // LiteNetLib can continue dispatching a detached batch after a callback replaces its manager.
+        NetManager? previous = _pollingManager;
+        _pollingManager = _netManager;
+        try
+        {
+            _pollingManager?.PollEvents();
+        }
+        finally
+        {
+            _pollingManager = previous;
+        }
+    }
 
     /// <summary>Stops hosting or disconnects, and forgets every peer and unread packet.</summary>
     public void Close()
@@ -238,6 +288,7 @@ public partial class LiteNetTransport : Node, INetEventListener
         _incomingPackets.Clear();
         _idToPeer.Clear();
         _peerToId.Clear();
+        _admittedPeers.Clear();
         _knownRemotePeers.Clear();
         _connectionStatus = LiteNetConnectionStatus.Disconnected;
         _isServer = false;
@@ -399,26 +450,28 @@ public partial class LiteNetTransport : Node, INetEventListener
 
     void INetEventListener.OnConnectionRequest(ConnectionRequest request)
     {
-        if (!_isServer || _refuseNewConnections || _idToPeer.Count >= _maxClients)
+        if (!ReferenceEquals(_pollingManager, _netManager))
+            return;
+        if (!_isServer || _refuseNewConnections || _admittedPeers.Count >= _maxClients)
         {
             request.Reject();
             return;
         }
 
-        if (string.IsNullOrEmpty(_connectionKey))
-        {
-            request.Accept();
-        }
-        else
-        {
-            request.AcceptIfKey(_connectionKey);
-        }
+        // Reserve immediately because the join callback runs on a later poll.
+        NetPeer? peer = string.IsNullOrEmpty(_connectionKey) ? request.Accept() : request.AcceptIfKey(_connectionKey);
+        if (peer != null)
+            _admittedPeers.Add(peer);
     }
 
     void INetEventListener.OnPeerConnected(NetPeer peer)
     {
+        if (!ReferenceEquals(peer.NetManager, _netManager))
+            return;
         if (_isServer)
         {
+            if (!_admittedPeers.Contains(peer) || _peerToId.ContainsKey(peer))
+                return;
             int newPeerId = AllocateUniquePeerId();
             _idToPeer[newPeerId] = peer;
             _peerToId[peer] = newPeerId;
@@ -462,8 +515,11 @@ public partial class LiteNetTransport : Node, INetEventListener
 
     void INetEventListener.OnPeerDisconnected(NetPeer peer, DisconnectInfo disconnectInfo)
     {
+        if (!ReferenceEquals(peer.NetManager, _netManager))
+            return;
         if (_isServer)
         {
+            _admittedPeers.Remove(peer);
             if (!_peerToId.Remove(peer, out int peerId))
             {
                 return;
@@ -502,7 +558,8 @@ public partial class LiteNetTransport : Node, INetEventListener
 
     void INetEventListener.OnNetworkError(IPEndPoint endPoint, SocketError socketError)
     {
-        GD.PushWarning($"[LiteNetTransport] Socket error ({endPoint}): {socketError}");
+        if (_pollingManager != null && ReferenceEquals(_pollingManager, _netManager))
+            GD.PushWarning($"[LiteNetTransport] Socket error ({endPoint}): {socketError}");
     }
 
     void INetEventListener.OnNetworkReceive(NetPeer peer, NetPacketReader reader, byte channelNumber, DeliveryMethod deliveryMethod)

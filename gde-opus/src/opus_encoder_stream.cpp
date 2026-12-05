@@ -142,7 +142,10 @@ void OpusEncoderStream::set_bitrate(int p_bitrate) {
 }
 
 int OpusEncoderStream::get_bitrate() const {
-	ERR_FAIL_NULL_V_MSG(encoder, 0, "OpusEncoderStream is not set up.");
+	// Godot reads the default property values before a stream is configured.
+	if (encoder == nullptr) {
+		return 0;
+	}
 	opus_int32 bitrate = 0;
 	const int err = opus_encoder_ctl(encoder, OPUS_GET_BITRATE(&bitrate));
 	ERR_FAIL_COND_V_MSG(err != OPUS_OK, 0, String("OPUS_GET_BITRATE failed: ") + String::utf8(opus_strerror(err)));
@@ -198,7 +201,9 @@ int OpusEncoderStream::get_frame_size() const {
 }
 
 OpusEncoderStream::Bandwidth OpusEncoderStream::get_bandwidth() const {
-	ERR_FAIL_NULL_V_MSG(encoder, OpusEncoderStream::Bandwidth::BANDWIDTH_AUTO, "OpusEncoderStream is not set up.");
+	if (encoder == nullptr) {
+		return BANDWIDTH_AUTO;
+	}
 	opus_int32 value = 0;
 	const int err = opus_encoder_ctl(encoder, OPUS_GET_BANDWIDTH(&value));
 	ERR_FAIL_COND_V_MSG(err != OPUS_OK, OpusEncoderStream::Bandwidth::BANDWIDTH_AUTO, String("OPUS_GET_BANDWIDTH failed: ") + String::utf8(opus_strerror(err)));
@@ -206,7 +211,9 @@ OpusEncoderStream::Bandwidth OpusEncoderStream::get_bandwidth() const {
 }
 
 int OpusEncoderStream::get_complexity() const {
-	ERR_FAIL_NULL_V_MSG(encoder, 0, "OpusEncoderStream is not set up.");
+	if (encoder == nullptr) {
+		return 0;
+	}
 	opus_int32 value = 0;
 	const int err = opus_encoder_ctl(encoder, OPUS_GET_COMPLEXITY(&value));
 	ERR_FAIL_COND_V_MSG(err != OPUS_OK, 0, String("OPUS_GET_COMPLEXITY failed: ") + String::utf8(opus_strerror(err)));
@@ -214,7 +221,9 @@ int OpusEncoderStream::get_complexity() const {
 }
 
 bool OpusEncoderStream::get_vbr() const {
-	ERR_FAIL_NULL_V_MSG(encoder, false, "OpusEncoderStream is not set up.");
+	if (encoder == nullptr) {
+		return false;
+	}
 	opus_int32 value = 0;
 	const int err = opus_encoder_ctl(encoder, OPUS_GET_VBR(&value));
 	ERR_FAIL_COND_V_MSG(err != OPUS_OK, false, String("OPUS_GET_VBR failed: ") + String::utf8(opus_strerror(err)));
@@ -222,7 +231,9 @@ bool OpusEncoderStream::get_vbr() const {
 }
 
 bool OpusEncoderStream::get_inband_fec() const {
-	ERR_FAIL_NULL_V_MSG(encoder, false, "OpusEncoderStream is not set up.");
+	if (encoder == nullptr) {
+		return false;
+	}
 	opus_int32 value = 0;
 	const int err = opus_encoder_ctl(encoder, OPUS_GET_INBAND_FEC(&value));
 	ERR_FAIL_COND_V_MSG(err != OPUS_OK, false, String("OPUS_GET_INBAND_FEC failed: ") + String::utf8(opus_strerror(err)));
@@ -230,7 +241,9 @@ bool OpusEncoderStream::get_inband_fec() const {
 }
 
 int OpusEncoderStream::get_packet_loss_percent() const {
-	ERR_FAIL_NULL_V_MSG(encoder, 0, "OpusEncoderStream is not set up.");
+	if (encoder == nullptr) {
+		return 0;
+	}
 	opus_int32 value = 0;
 	const int err = opus_encoder_ctl(encoder, OPUS_GET_PACKET_LOSS_PERC(&value));
 	ERR_FAIL_COND_V_MSG(err != OPUS_OK, 0, String("OPUS_GET_PACKET_LOSS_PERC failed: ") + String::utf8(opus_strerror(err)));
@@ -238,7 +251,9 @@ int OpusEncoderStream::get_packet_loss_percent() const {
 }
 
 OpusEncoderStream::Signal OpusEncoderStream::get_signal() const {
-	ERR_FAIL_NULL_V_MSG(encoder, OpusEncoderStream::Signal::SIGNAL_AUTO, "OpusEncoderStream is not set up.");
+	if (encoder == nullptr) {
+		return SIGNAL_AUTO;
+	}
 	opus_int32 value = 0;
 	const int err = opus_encoder_ctl(encoder, OPUS_GET_SIGNAL(&value));
 	ERR_FAIL_COND_V_MSG(err != OPUS_OK, OpusEncoderStream::Signal::SIGNAL_AUTO, String("OPUS_GET_SIGNAL failed: ") + String::utf8(opus_strerror(err)));

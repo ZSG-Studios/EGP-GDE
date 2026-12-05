@@ -60,14 +60,14 @@ The layer is generated: `egp-tools\python\python\python.exe tools\gen_native_bin
 
 ## Building & Testing
 
-```bat
-egp-tools\build-gde.bat gde-box3d windows-debug
-egp-tools\build-gde.bat gde-box3d windows-release
-ctest --test-dir .egp-data\build\gdext\gde-box3d\windows-debug --output-on-failure
-ctest --test-dir .egp-data\build\gdext\gde-box3d\windows-release --output-on-failure
+```sh
+xmake f -p linux -a x86_64 -m debug --egp_editor=/absolute/verified/editor
+xmake build -j2 egp-addon-box3d
+xmake run -j2 egp-test-box3d-integration
+xmake run -j2 egp-test-box3d-native
 ```
 
-`ctest` runs two executables: `box3d` (six scenarios over the Godot-facing server code) and `box3d-native` (329 checks of the `b3n` core behind `Box3DNative`). The module builds at the compiler's default warning level like `gde-box2d`; its sources are also clean at MSVC `/W4` with the godot-cpp and Box3D headers treated as external.
+The two native targets cover the server-facing scenarios and b3n core. Select release explicitly and keep Windows qualification separate; no fresh compiler warning count is claimed by this guide change.
 
 The live suite runs the real editor against the built addon. Copy `egp-project\addons\gde_box3d` and `gde_shared` into `egp-tools\_test-projects\box3d-check\addons`, run `dotnet build` there, then
 

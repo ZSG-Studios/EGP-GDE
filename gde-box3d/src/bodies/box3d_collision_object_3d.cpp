@@ -38,6 +38,7 @@ void Box3DCollisionObject3D::set_space(Box3DSpace3D *p_space) {
 	}
 
 	if (space) {
+		space->on_object_removed(this);
 		on_remove_from_space();
 	}
 
@@ -249,33 +250,59 @@ void Box3DCollisionObject3D::remove_shape(int p_index) {
 
 	Box3DShapeInstance *instance = shapes[p_index];
 	shapes.remove_at(p_index);
-	memdelete(instance);
-
 	reindex_all_shapes();
+
+	if (space) {
+		space->on_shape_instance_removed(instance);
+	}
+	memdelete(instance);
 	shapes_changed();
 }
 
 void Box3DCollisionObject3D::remove_shape(Box3DShape3D *p_shape) {
 	ERR_FAIL_NULL(p_shape);
 
+	LocalVector<Box3DShapeInstance *> removed;
 	for (int i = 0; i < (int)shapes.size(); i++) {
 		if (shapes[i]->get_shape() == p_shape) {
-			Box3DShapeInstance *instance = shapes[i];
+			removed.push_back(shapes[i]);
 			shapes.remove_at(i);
-			memdelete(instance);
 			i--;
 		}
 	}
 
+	if (removed.is_empty()) {
+		return;
+	}
+
 	reindex_all_shapes();
+	for (Box3DShapeInstance *instance : removed) {
+		if (space) {
+			space->on_shape_instance_removed(instance);
+		}
+		memdelete(instance);
+	}
 	shapes_changed();
 }
 
 void Box3DCollisionObject3D::clear_shapes() {
+	if (shapes.is_empty()) {
+		return;
+	}
+
+	LocalVector<Box3DShapeInstance *> removed;
+	removed.reserve(shapes.size());
 	for (Box3DShapeInstance *instance : shapes) {
-		memdelete(instance);
+		removed.push_back(instance);
 	}
 	shapes.clear();
+
+	for (Box3DShapeInstance *instance : removed) {
+		if (space) {
+			space->on_shape_instance_removed(instance);
+		}
+		memdelete(instance);
+	}
 	shapes_changed();
 }
 

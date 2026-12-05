@@ -32,15 +32,23 @@ void Box3DArea3D::on_remove_from_space() {
 		in_area_step_list = false;
 	}
 
+	LocalVector<Box3DBody3D *> bodies_to_refresh;
+	bodies_to_refresh.reserve(object_overlap_count.size());
 	for (const auto &[object, overlap_count] : object_overlap_count) {
-		Box3DBody3D *body = object->as_body();
+		Box3DBody3D *body = object ? object->as_body() : nullptr;
 		if (body && body->in_space()) {
-			body->apply_area_overrides();
+			bodies_to_refresh.push_back(body);
 		}
 	}
 
 	overlaps.clear();
 	object_overlap_count.clear();
+
+	for (Box3DBody3D *body : bodies_to_refresh) {
+		if (body->in_space()) {
+			body->apply_area_overrides();
+		}
+	}
 }
 
 void Box3DArea3D::shapes_changed() {
@@ -48,54 +56,205 @@ void Box3DArea3D::shapes_changed() {
 }
 
 void Box3DArea3D::add_overlap(Box3DShapeInstance *p_other_shape, Box3DShapeInstance *p_self_shape) {
+	if (!p_other_shape || !p_self_shape) {
+		return;
+	}
+
 	Box3DCollisionObject3D *object = p_other_shape->get_collision_object();
+	if (!object) {
+		return;
+	}
+
 	Box3DArea3D *area = object->as_area();
 	if (area && !area->get_monitorable()) {
 		return;
 	}
 
 	ShapePair pair{ p_other_shape, p_self_shape };
+	OverlapData &entry = overlaps[pair];
+	entry.object = object;
+	entry.other_type = object->get_type();
+	entry.other_rid = object->get_rid();
+	entry.other_instance_id = object->get_instance_id();
+	entry.other_shape_index = p_other_shape->get_index();
+	entry.self_shape_index = p_self_shape->get_index();
 
-	if (++overlaps[pair].count == 1) {
-		report_event(
-				object->get_type(),
-				PhysicsServer3D::AREA_BODY_ADDED,
-				object,
-				p_other_shape->get_index(),
-				p_self_shape->get_index());
-
+	if (++entry.count == 1) {
 		object_overlap_count[object]++;
+
+		report_event(
+				entry.other_type,
+				PhysicsServer3D::AREA_BODY_ADDED,
+				entry.other_rid,
+				entry.other_instance_id,
+				entry.other_shape_index,
+				entry.self_shape_index);
+	}
+}
+
+void Box3DArea3D::remove_overlap_pair(const ShapePair &p_pair, int p_decrement, bool p_refresh_overrides) {
+	if (p_decrement <= 0) {
+		return;
 	}
 
-	overlaps[pair].object = object;
+	auto it = overlaps.find(p_pair);
+	if (it == overlaps.end()) {
+		return;
+	}
+
+	it->value.count -= p_decrement;
+	if (it->value.count > 0) {
+		return;
+	}
+
+	const OverlapData data = it->value;
+	overlaps.erase(p_pair);
+
+	bool refresh_body_overrides = false;
+	auto obj_it = object_overlap_count.find(data.object);
+	if (obj_it != object_overlap_count.end()) {
+		if (--obj_it->value <= 0) {
+			object_overlap_count.erase(data.object);
+			refresh_body_overrides = p_refresh_overrides;
+		}
+	}
+
+	if (refresh_body_overrides && data.object && data.object->in_space()) {
+		Box3DBody3D *body = data.object->as_body();
+		if (body) {
+			body->apply_area_overrides();
+		}
+	}
+
+	report_event(
+			data.other_type,
+			PhysicsServer3D::AREA_BODY_REMOVED,
+			data.other_rid,
+			data.other_instance_id,
+			data.other_shape_index,
+			data.self_shape_index);
 }
 
 void Box3DArea3D::remove_overlap(Box3DShapeInstance *p_other_shape, Box3DShapeInstance *p_self_shape, bool p_refresh_overrides) {
-	Box3DCollisionObject3D *object = p_other_shape->get_collision_object();
-	Box3DArea3D *area = object->as_area();
-	if (area && !area->get_monitorable()) {
+	remove_overlap_pair(ShapePair{ p_other_shape, p_self_shape }, 1, p_refresh_overrides);
+}
+
+void Box3DArea3D::remove_overlaps_for_shape_instance(const Box3DShapeInstance *p_shape_instance, bool p_refresh_overrides) {
+	if (!p_shape_instance || overlaps.is_empty()) {
 		return;
 	}
 
-	ShapePair pair{ p_other_shape, p_self_shape };
+	LocalVector<ShapePair> pairs_to_remove;
+	for (const auto &[shape_pair, data] : overlaps) {
+		if (shape_pair.other_shape == p_shape_instance || shape_pair.self_shape == p_shape_instance) {
+			pairs_to_remove.push_back(shape_pair);
+		}
+	}
+	if (pairs_to_remove.is_empty()) {
+		return;
+	}
 
-	if (--overlaps[pair].count <= 0) {
+	LocalVector<PendingOverlapEvent> pending_events;
+	LocalVector<Box3DBody3D *> bodies_to_refresh;
+	pending_events.reserve(pairs_to_remove.size());
+
+	for (const ShapePair &pair : pairs_to_remove) {
+		auto it = overlaps.find(pair);
+		if (it == overlaps.end()) {
+			continue;
+		}
+
+		const OverlapData data = it->value;
 		overlaps.erase(pair);
 
-		report_event(
-				object->get_type(),
-				PhysicsServer3D::AREA_BODY_REMOVED,
-				object,
-				p_other_shape->get_index(),
-				p_self_shape->get_index());
-
-		if (--object_overlap_count[object] <= 0) {
-			object_overlap_count.erase(object);
-			Box3DBody3D *body = object->as_body();
-			if (body && p_refresh_overrides) {
-				body->apply_area_overrides();
+		auto obj_it = object_overlap_count.find(data.object);
+		if (obj_it != object_overlap_count.end()) {
+			if (--obj_it->value <= 0) {
+				object_overlap_count.erase(data.object);
+				if (p_refresh_overrides && data.object && data.object->in_space()) {
+					Box3DBody3D *body = data.object->as_body();
+					if (body) {
+						bodies_to_refresh.push_back(body);
+					}
+				}
 			}
 		}
+
+		pending_events.push_back(PendingOverlapEvent{
+				data.other_type,
+				data.other_rid,
+				data.other_instance_id,
+				data.other_shape_index,
+				data.self_shape_index });
+	}
+
+	for (Box3DBody3D *body : bodies_to_refresh) {
+		if (body->in_space()) {
+			body->apply_area_overrides();
+		}
+	}
+
+	for (const PendingOverlapEvent &ev : pending_events) {
+		report_event(
+				ev.other_type,
+				PhysicsServer3D::AREA_BODY_REMOVED,
+				ev.other_rid,
+				ev.other_instance_id,
+				ev.other_shape_index,
+				ev.self_shape_index);
+	}
+}
+
+void Box3DArea3D::remove_overlaps_for_object(Box3DCollisionObject3D *p_object, bool p_refresh_overrides) {
+	if (!p_object || overlaps.is_empty()) {
+		return;
+	}
+
+	LocalVector<ShapePair> pairs_to_remove;
+	for (const auto &[shape_pair, data] : overlaps) {
+		if (data.object == p_object) {
+			pairs_to_remove.push_back(shape_pair);
+		}
+	}
+	if (pairs_to_remove.is_empty()) {
+		object_overlap_count.erase(p_object);
+		return;
+	}
+
+	LocalVector<PendingOverlapEvent> pending_events;
+	pending_events.reserve(pairs_to_remove.size());
+
+	for (const ShapePair &pair : pairs_to_remove) {
+		auto it = overlaps.find(pair);
+		if (it == overlaps.end()) {
+			continue;
+		}
+		const OverlapData data = it->value;
+		overlaps.erase(pair);
+		pending_events.push_back(PendingOverlapEvent{
+				data.other_type,
+				data.other_rid,
+				data.other_instance_id,
+				data.other_shape_index,
+				data.self_shape_index });
+	}
+
+	const bool erased_object = object_overlap_count.erase(p_object);
+	if (erased_object && p_refresh_overrides && p_object->in_space()) {
+		Box3DBody3D *body = p_object->as_body();
+		if (body) {
+			body->apply_area_overrides();
+		}
+	}
+
+	for (const PendingOverlapEvent &ev : pending_events) {
+		report_event(
+				ev.other_type,
+				PhysicsServer3D::AREA_BODY_REMOVED,
+				ev.other_rid,
+				ev.other_instance_id,
+				ev.other_shape_index,
+				ev.self_shape_index);
 	}
 }
 
@@ -121,6 +280,9 @@ void Box3DArea3D::update_overlaps(bool p_refresh_overrides) {
 		BodyShapeRange range(body_id);
 		for (b3ShapeId shape_id : range) {
 			Box3DShapeInstance *self_shape = static_cast<Box3DShapeInstance *>(b3Shape_GetUserData(shape_id));
+			if (!self_shape) {
+				continue;
+			}
 			int capacity = b3Shape_GetSensorCapacity(shape_id);
 			if (capacity <= 0) {
 				continue;
@@ -160,9 +322,7 @@ void Box3DArea3D::update_overlaps(bool p_refresh_overrides) {
 				add_overlap(shape_pair.other_shape, shape_pair.self_shape);
 			}
 		} else if (difference < 0) {
-			for (int i = 0; i < Math::abs(difference); i++) {
-				remove_overlap(shape_pair.other_shape, shape_pair.self_shape, p_refresh_overrides);
-			}
+			remove_overlap_pair(shape_pair, Math::abs(difference), p_refresh_overrides);
 		}
 	}
 }
@@ -248,12 +408,31 @@ void Box3DArea3D::report_event(
 		Box3DCollisionObject3D *p_other_object,
 		int32_t p_other_shape_index,
 		int32_t p_self_shape_index) {
+	if (!p_other_object) {
+		return;
+	}
+	report_event(
+			p_type,
+			p_status,
+			p_other_object->get_rid(),
+			p_other_object->get_instance_id(),
+			p_other_shape_index,
+			p_self_shape_index);
+}
+
+void Box3DArea3D::report_event(
+		Type p_type,
+		PhysicsServer3D::AreaBodyStatus p_status,
+		const RID &p_other_rid,
+		ObjectID p_other_instance_id,
+		int32_t p_other_shape_index,
+		int32_t p_self_shape_index) {
 	Array arguments;
 	arguments.resize(5);
 
 	arguments[0] = p_status;
-	arguments[1] = p_other_object->get_rid();
-	arguments[2] = p_other_object->get_instance_id();
+	arguments[1] = p_other_rid;
+	arguments[2] = p_other_instance_id;
 	arguments[3] = p_other_shape_index;
 	arguments[4] = p_self_shape_index;
 

@@ -24,6 +24,11 @@ void Box2DCollisionObject2D::set_space(Box2DSpace2D *p_space) {
 		b2DestroyBody(body_id);
 	}
 	body_id = b2_nullBodyId;
+	// Box2D destroys the shapes with the body. Forget their IDs before deferred cleanup can
+	// mistake a shape in a new world that reuses the same slot for one of these shapes.
+	for (Box2DShapeInstance &shape : shapes) {
+		shape.clear_shape_ids();
+	}
 
 	if (space) {
 		on_remove_from_space();

@@ -4,7 +4,7 @@ Godot 4.8 .NET integration for LiteNetLib UDP and LiteEntitySystem. The module b
 
 ## Build and install
 
-From the workspace root, run `egp-tools\build-gde.bat gde-litenet`. The default `windows-debug` preset installs into `egp-project/addons/gde_litenet`. Pass `windows-release` to build the Windows export library. The native library and `gde_litenet.gdextension` are under `bin/`. The managed runtime includes `GodotLiteNet.dll`, LiteNetLib 2.1.5, LiteEntitySystem 1.3.0, RefMagic, and K4os.Compression.LZ4. The C# analyzer is under `analyzers/`. The managed build uses the workspace Godot 4.8.0-rc packages.
+From the configured workspace build `xmake build -j2 egp-addon-litenet` and `xmake build -j2 egp-managed-addon-gde-litenet`. Both consume the shared isolated install prefix. Select debug or release explicitly; no live game installation is automatic. The native library and `gde_litenet.gdextension` are under `bin/`. The managed runtime includes `GodotLiteNet.dll`, LiteNetLib 2.1.5, LiteEntitySystem 1.3.0, RefMagic, and K4os.Compression.LZ4. The C# analyzer is under `analyzers/`. The managed build uses the workspace Godot 4.8.0-rc packages.
 
 Import the installed reference file from the game's C# project. It supplies all managed references and the LiteEntitySystem analyzer. Remove separate package references to LiteNetLib and LiteEntitySystem when switching to the installed assemblies.
 
@@ -14,7 +14,17 @@ Import the installed reference file from the game's C# project. It supplies all 
 
 Register `res://addons/gde_litenet/bin/gde_litenet.gdextension` with the project. Godot discovers it during an editor import. Headless runs that skip import need that path in the extension list.
 
-The standalone `src/GodotLiteNet.csproj` remains available as a project reference for C# projects that use the managed API directly. Managed library builds and the default NuGet package cache are under `.egp-data/build/managed/gde-litenet`. The standard CMake build stages runtime dependencies in that module directory before copying the addon. The standalone Godot fixture uses its own `.godot` runtime directory. The local upstream checkouts remain available for development and reference.
+The standalone `src/GodotLiteNet.csproj` remains available as a project reference for C# projects that use the managed API directly. Managed library builds and the default NuGet package cache are under `.egp-data/build/managed/gde-litenet`. The xmake managed lane stages runtime dependencies into the shared isolated install project. The standalone Godot fixture uses its own `.godot` runtime directory. The local upstream checkouts remain available for development and reference.
+
+### Opt in to the LiteEntitySystem reset fix
+
+The reset fix removes destroyed entities from the client and server lookup tables when a session restarts before replica cleanup. Build the reviewed overlay from the pinned LiteEntitySystem 1.3.0 checkout using PowerShell 7.2+, Git, .NET SDK 10.0.403, and the local NuGet archive cache. From the workspace root, with the normal Windows build prerequisites loaded, use a fresh output directory and an isolated Godot project.
+
+The historical CMake reset-overlay selector is retired. The authored reset patch and overlay builder are retained as source algorithms and recovery inputs. Default xmake managed packaging uses the pinned published package. A custom reset DLL override is not implemented in the current portable managed xmake lane; do not claim that passing an old CMake variable selects it.
+
+
+
+The recipe verifies its source and package inputs and records the output hash. The retained overlay recipe preserves the `LiteEntitySystem.dll` assembly identity; integration of a custom override into xmake requires its own hash/provenance contract. The default install still uses the published package. The default xmake target does not accept the retired `GDE_LITEENTITYSYSTEM_RESET_DLL` variable. Isolate each configuration's build directory. The two-file source patch and its changes are identified in `packaging/liteentity-reset`. Retain the installed upstream Apache-2.0 license and NOTICE if redistributing a modified build.
 
 ## Choose a Godot entry point
 

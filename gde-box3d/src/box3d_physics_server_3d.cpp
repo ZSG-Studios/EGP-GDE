@@ -936,12 +936,19 @@ void Box3DPhysicsServer3D::_body_clear_shapes(const RID &p_body) {
 }
 
 void Box3DPhysicsServer3D::_body_attach_object_instance_id(const RID &p_body, uint64_t p_id) {
+	if (uint64_t *instance_id = unsupported_soft_body_owner.get_or_null(p_body)) {
+		*instance_id = p_id;
+		return;
+	}
 	Box3DBody3D *body = body_owner.get_or_null(p_body);
 	ERR_FAIL_NULL(body);
 	body->set_instance_id(ObjectID(p_id));
 }
 
 uint64_t Box3DPhysicsServer3D::_body_get_object_instance_id(const RID &p_body) const {
+	if (const uint64_t *instance_id = unsupported_soft_body_owner.get_or_null(p_body)) {
+		return *instance_id;
+	}
 	Box3DBody3D *body = body_owner.get_or_null(p_body);
 	ERR_FAIL_NULL_V(body, 0);
 	return body->get_instance_id();
@@ -1450,7 +1457,7 @@ bool Box3DPhysicsServer3D::_body_test_motion(
 
 RID Box3DPhysicsServer3D::_soft_body_create() {
 	WARN_PRINT_ONCE("Box3D: SoftBody3D is not supported by Box3D.");
-	return RID();
+	return unsupported_soft_body_owner.make_rid(0);
 }
 
 // Joint API
@@ -1892,6 +1899,29 @@ void Box3DPhysicsServer3D::motor_joint_set_angular_velocity(const RID &p_joint, 
 // Misc API
 
 void Box3DPhysicsServer3D::_free_rid(const RID &p_rid) {
+	if (std::this_thread::get_id() != owner_thread) {
+		// RefCounted shape resources can be destroyed by Mono's finalizer thread.
+		// Only the owner thread may access the RID tables or mutate attached bodies.
+		const std::lock_guard<std::mutex> lock(pending_rid_frees_mutex);
+		pending_rid_frees.push_back(p_rid);
+		return;
+	}
+	free_rid_on_owner(p_rid);
+}
+
+void Box3DPhysicsServer3D::drain_pending_rid_frees() {
+	ERR_FAIL_COND(std::this_thread::get_id() != owner_thread);
+	std::vector<RID> ready;
+	{
+		const std::lock_guard<std::mutex> lock(pending_rid_frees_mutex);
+		ready.swap(pending_rid_frees);
+	}
+	for (const RID &rid : ready) {
+		free_rid_on_owner(rid);
+	}
+}
+
+void Box3DPhysicsServer3D::free_rid_on_owner(const RID &p_rid) {
 	if (shape_owner.owns(p_rid)) {
 		Box3DShape3D *shape = shape_owner.get_or_null(p_rid);
 		ERR_FAIL_NULL(shape);
@@ -1914,7 +1944,7 @@ void Box3DPhysicsServer3D::_free_rid(const RID &p_rid) {
 		ERR_FAIL_NULL(space);
 		Box3DArea3D *default_area = space->get_default_area();
 		if (default_area) {
-			_free_rid(default_area->get_rid());
+			free_rid_on_owner(default_area->get_rid());
 		}
 		active_spaces.erase(space);
 		space_owner.free(p_rid);
@@ -1923,6 +1953,8 @@ void Box3DPhysicsServer3D::_free_rid(const RID &p_rid) {
 		Box3DJoint3D *joint = joint_owner.get_or_null(p_rid);
 		joint_owner.free(p_rid);
 		memdelete(joint);
+	} else if (unsupported_soft_body_owner.owns(p_rid)) {
+		unsupported_soft_body_owner.free(p_rid);
 	} else {
 		ERR_FAIL_MSG("Attempted to free invalid RID.");
 	}
@@ -1950,6 +1982,7 @@ void Box3DPhysicsServer3D::_init() {
 }
 
 void Box3DPhysicsServer3D::_step(float p_step) {
+	drain_pending_rid_frees();
 	for (Box3DSpace3D *active_space : active_spaces) {
 		active_space->rebuild_exception_joints(this);
 	}
@@ -1971,6 +2004,10 @@ void Box3DPhysicsServer3D::_step(float p_step) {
 	bodies_to_delete.clear();
 }
 
+void Box3DPhysicsServer3D::_sync() {
+	drain_pending_rid_frees();
+}
+
 void Box3DPhysicsServer3D::_flush_queries() {
 	if (!active) {
 		return;
@@ -1986,6 +2023,8 @@ void Box3DPhysicsServer3D::_flush_queries() {
 }
 
 void Box3DPhysicsServer3D::_finish() {
+	// Godot finishes script languages before it finishes and deletes physics servers.
+	drain_pending_rid_frees();
 	for (Box3DArea3D *p_area : areas_to_delete) {
 		memdelete(p_area);
 	}

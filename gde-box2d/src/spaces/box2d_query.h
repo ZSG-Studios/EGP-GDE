@@ -51,15 +51,17 @@ public:
 };
 
 struct OverlapQuery {
+	// The caller owns the filter until this synchronous query returns.
+	const QueryFilter &filter;
 	b2WorldId world;
-	QueryFilter filter;
 	int max_results = 0;
 	float margin = 0.0f;
 };
 
 struct CastQuery {
+	// Borrow the filter so its exclusion override survives the query and callback.
+	const QueryFilter &filter;
 	b2WorldId world;
-	QueryFilter filter;
 	Vector2 translation;
 	int max_results;
 	bool find_nearest;
@@ -127,38 +129,38 @@ struct CastQueryCollector {
 	int count = 0;
 	bool find_nearest = false;
 	bool ignore_initial_overlaps = false;
-	const QueryFilter filter;
+	const QueryFilter &filter;
 	LocalVector<CastHit> &results;
 	/// The shape being cast, in world coordinates. Needed to recover a manifold from an initial
 	/// overlap, which Box2D reports with a zero normal.
 	Box2DShapePrimitive shape = {};
 
 	explicit CastQueryCollector(const CastQuery &p_query, LocalVector<CastHit> &p_results, Box2DShapePrimitive p_shape) :
-			results(p_results),
 			max_results(p_query.max_results),
-			filter(p_query.filter),
 			find_nearest(p_query.find_nearest),
 			ignore_initial_overlaps(p_query.ignore_intial_overlaps),
+			filter(p_query.filter),
+			results(p_results),
 			shape(p_shape) {}
 
 	/// Ray casts have no shape to build a manifold from, so they always drop initial overlaps.
 	/// Godot reports a ray starting inside a shape through hit_from_inside instead.
-	explicit CastQueryCollector(int p_max_results, const QueryFilter p_filter, bool p_find_nearest, LocalVector<CastHit> &p_results) :
-			results(p_results), max_results(p_max_results), filter(p_filter), find_nearest(p_find_nearest), ignore_initial_overlaps(true) {}
+	explicit CastQueryCollector(int p_max_results, const QueryFilter &p_filter, bool p_find_nearest, LocalVector<CastHit> &p_results) :
+			max_results(p_max_results), find_nearest(p_find_nearest), ignore_initial_overlaps(true), filter(p_filter), results(p_results) {}
 };
 
 struct OverlapQueryCollector {
 	int max_results = 0;
 	int count = 0;
-	const QueryFilter filter;
+	const QueryFilter &filter;
 	LocalVector<ShapeOverlap> &results;
 	Box2DShapePrimitive shape = {};
 
 	explicit OverlapQueryCollector(const OverlapQuery &p_query, LocalVector<ShapeOverlap> &p_results, Box2DShapePrimitive p_shape) :
-			results(p_results), max_results(p_query.max_results), filter(p_query.filter), shape(p_shape) {}
+			max_results(p_query.max_results), filter(p_query.filter), results(p_results), shape(p_shape) {}
 
-	explicit OverlapQueryCollector(int p_max_results, const QueryFilter p_filter, LocalVector<ShapeOverlap> &p_results) :
-			results(p_results), max_results(p_max_results), filter(p_filter) {}
+	explicit OverlapQueryCollector(int p_max_results, const QueryFilter &p_filter, LocalVector<ShapeOverlap> &p_results) :
+			max_results(p_max_results), filter(p_filter), results(p_results) {}
 };
 
 bool overlap_callback(b2ShapeId shapeId, void *context);

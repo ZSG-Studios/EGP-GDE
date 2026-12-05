@@ -154,10 +154,9 @@ int32_t Box2DDirectSpaceState2D::_intersect_shape(
 	b2QueryFilter box2d_filter = make_filter(p_collision_mask, p_collide_with_bodies, p_collide_with_areas);
 	SpaceStateQueryFilter query_filter(this, box2d_filter);
 
-	CastQuery query;
+	CastQuery query{ query_filter };
 	query.world = space->get_world_id();
 	query.max_results = p_max_results;
-	query.filter = query_filter;
 	query.translation = p_motion;
 	query.find_nearest = false;
 	query.margin = p_margin;
@@ -203,10 +202,9 @@ bool Box2DDirectSpaceState2D::_cast_motion(
 	b2QueryFilter box2d_filter = make_filter(p_collision_mask, p_collide_with_bodies, p_collide_with_areas);
 	SpaceStateQueryFilter query_filter(this, box2d_filter);
 
-	CastQuery query;
+	CastQuery query{ query_filter };
 	query.world = space->get_world_id();
 	query.max_results = 1;
-	query.filter = query_filter;
 	query.translation = p_motion;
 	query.find_nearest = true;
 	query.margin = p_margin;
@@ -257,10 +255,9 @@ bool Box2DDirectSpaceState2D::_collide_shape(
 	b2QueryFilter box2d_filter = make_filter(p_collision_mask, p_collide_with_bodies, p_collide_with_areas);
 	SpaceStateQueryFilter query_filter(this, box2d_filter);
 
-	CastQuery query;
+	CastQuery query{ query_filter };
 	query.world = space->get_world_id();
 	query.max_results = p_max_results;
-	query.filter = query_filter;
 	query.translation = p_motion;
 	query.find_nearest = false;
 	query.margin = p_margin;
@@ -304,10 +301,9 @@ bool Box2DDirectSpaceState2D::_rest_info(
 	b2QueryFilter box2d_filter = make_filter(p_collision_mask, p_collide_with_bodies, p_collide_with_areas);
 	SpaceStateQueryFilter query_filter(this, box2d_filter);
 
-	OverlapQuery overlap_query;
+	OverlapQuery overlap_query{ query_filter };
 	overlap_query.world = space->get_world_id();
 	overlap_query.max_results = 1;
-	overlap_query.filter = query_filter;
 	overlap_query.margin = p_margin;
 
 	overlap_results.clear();
@@ -344,10 +340,9 @@ bool Box2DDirectSpaceState2D::_rest_info(
 		return true;
 	}
 
-	CastQuery query;
+	CastQuery query{ query_filter };
 	query.world = space->get_world_id();
 	query.max_results = 1;
-	query.filter = query_filter;
 	query.translation = p_motion;
 	query.find_nearest = true;
 	query.margin = p_margin;
@@ -396,10 +391,9 @@ Dictionary Box2DDirectSpaceState2D::cast_shape(const Ref<PhysicsShapeQueryParame
 	Transform2D transform = params->get_transform();
 	Vector2 motion = params->get_motion();
 
-	CastQuery query;
+	CastQuery query{ query_filter };
 	query.world = space->get_world_id();
 	query.max_results = 1;
-	query.filter = query_filter;
 	query.translation = motion;
 	query.find_nearest = true;
 	query.margin = params->get_margin();
@@ -455,10 +449,9 @@ TypedArray<Dictionary> Box2DDirectSpaceState2D::cast_shape_all(
 	Transform2D transform = params->get_transform();
 	Vector2 motion = params->get_motion();
 
-	CastQuery query;
+	CastQuery query{ query_filter };
 	query.world = space->get_world_id();
 	query.max_results = p_max_results;
-	query.filter = query_filter;
 	query.translation = motion;
 	query.find_nearest = false;
 	query.margin = params->get_margin();

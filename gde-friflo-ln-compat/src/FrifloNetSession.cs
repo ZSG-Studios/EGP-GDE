@@ -18,6 +18,7 @@ public partial class FrifloNetSession : Node
 
     private readonly Dictionary<long, Entry> _entities = new();
     private readonly Dictionary<Entity, long> _published = new();
+    private readonly HashSet<int> _connectedPeers = new();
     private readonly HashSet<int> _readyPeers = new();
     private readonly Queue<int> _pendingDisconnects = new();
     private readonly List<long> _deleted = new();
@@ -227,6 +228,7 @@ public partial class FrifloNetSession : Node
         var entries = new List<Entry>(_entities.Values);
         _entities.Clear();
         _published.Clear();
+        _connectedPeers.Clear();
         _readyPeers.Clear();
         _pendingDisconnects.Clear();
         _sentReady = false;
@@ -249,7 +251,12 @@ public partial class FrifloNetSession : Node
         if (_transport == null)
         {
             _transport = new LiteNetTransport { EnableServerRelay = false, ProcessMode = ProcessModeEnum.Disabled };
-            _transport.PeerDisconnected += _pendingDisconnects.Enqueue;
+            _transport.PeerConnected += peer => _connectedPeers.Add(peer);
+            _transport.PeerDisconnected += peer =>
+            {
+                _connectedPeers.Remove(peer);
+                _pendingDisconnects.Enqueue(peer);
+            };
             AddChild(_transport);
         }
         return _transport;
@@ -257,7 +264,9 @@ public partial class FrifloNetSession : Node
 
     private void ReceiveFromClient(int sender, FrifloNetPacket packet)
     {
-        if (packet.Kind == PacketKind.Ready && sender > HostPeer && _readyPeers.Add(sender))
+        // Poll may queue a Ready before disconnecting the same peer.
+        if (packet.Kind == PacketKind.Ready && sender > HostPeer &&
+            _connectedPeers.Contains(sender) && _readyPeers.Add(sender))
         {
             foreach ((long id, Entry entry) in _entities)
             {

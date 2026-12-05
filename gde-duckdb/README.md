@@ -1,14 +1,12 @@
 # DuckDB for Enhanced Godot Project
 
-This optional Windows x64 GDExtension embeds DuckDB through its C interface. It uses the official shared library from [DuckDB v2.0.1](https://github.com/duckdb/duckdb/releases/tag/v2.0.1), pinned to [commit 8d78114](https://github.com/duckdb/duckdb/commit/8d78114e90a53823803660bf821f6073ac87da8c) and verified by SHA-256 during CMake configuration. The [MIT license](licenses/DuckDB.txt) ships with the addon.
+This optional Windows x64 GDExtension embeds DuckDB through its C interface. It uses the official shared library from [DuckDB v2.0.1](https://github.com/duckdb/duckdb/releases/tag/v2.0.1), pinned to [commit 8d78114](https://github.com/duckdb/duckdb/commit/8d78114e90a53823803660bf821f6073ac87da8c) and verified by SHA-256 by the vendor xmake dependency adapter. The [MIT license](licenses/DuckDB.txt) ships with the addon.
 
 ## Build and test
 
-Select `duckdb` in the EGP GDE builder or configure the module with the shared `windows-debug` or `windows-release` preset. The selector accepts the `EGP_DUCKDB_ARCHIVE` environment variable for an offline build. When invoking CMake directly, set `-DEGP_DUCKDB_ARCHIVE=<absolute archive path>` instead. Both paths use the same checksum verification.
+From the integration workspace root configure `xmake f -p windows -a x64 -m debug`, then build `xmake build -j2 egp-addon-duckdb`. The dependency adapter consumes the exact checksum-qualified cached SDK; a missing cache fails without downloading. See `egp-tools/xmake/dependencies/inventory.json` for its pinned archive path/hash. The standalone fixture target is `egp-duckdb-check`; Linux is unsupported.
 
 The addon uses `addons/gde_duckdb/bin/gde_duckdb.gdextension`. Keep the native extension and `duckdb.dll` together under `bin/windows`. Both build configurations use the same upstream `duckdb.dll`. Run CTest against the preset build directory for the native checks. The [standalone Godot fixture](tests/godot/README.md) exercises the managed boundary.
-
-For a separate project on the matching EGP editor and SDK, copy the complete `egp-project/addons/gde_duckdb` directory into its `addons` directory. Copy `egp-project/addons/gde_shared/csharp/GdeObject.cs` to the same relative addon path if the target project does not already have the matching shared wrapper base. Then run a headless editor import. Keep both configuration builds when preparing a project that will export Release. The addon directory includes the C# wrapper and the upstream license.
 
 ## Database API
 

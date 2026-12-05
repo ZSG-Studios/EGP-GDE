@@ -317,6 +317,44 @@ void Box3DSpace3D::sync_state() {
 	}
 }
 
+void Box3DSpace3D::on_shape_instance_removed(const Box3DShapeInstance *p_shape_instance) {
+	if (!p_shape_instance || areas.is_empty()) {
+		return;
+	}
+
+	LocalVector<Box3DArea3D *> overlap_areas;
+	for (Box3DArea3D *area : areas) {
+		if (area->has_overlaps()) {
+			overlap_areas.push_back(area);
+		}
+	}
+
+	for (Box3DArea3D *area : overlap_areas) {
+		if (areas.has(area)) {
+			area->remove_overlaps_for_shape_instance(p_shape_instance, true);
+		}
+	}
+}
+
+void Box3DSpace3D::on_object_removed(Box3DCollisionObject3D *p_object) {
+	if (!p_object || areas.is_empty()) {
+		return;
+	}
+
+	LocalVector<Box3DArea3D *> overlap_areas;
+	for (Box3DArea3D *area : areas) {
+		if (area != p_object && area->has_overlaps()) {
+			overlap_areas.push_back(area);
+		}
+	}
+
+	for (Box3DArea3D *area : overlap_areas) {
+		if (areas.has(area)) {
+			area->remove_overlaps_for_object(p_object, false);
+		}
+	}
+}
+
 Box3DDirectSpaceState3D *Box3DSpace3D::get_direct_state() {
 	if (!direct_state) {
 		direct_state = memnew(Box3DDirectSpaceState3D(this));

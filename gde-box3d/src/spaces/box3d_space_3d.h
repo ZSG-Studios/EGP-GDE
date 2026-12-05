@@ -67,10 +67,16 @@ public:
 	void default_area_angular_damp_changed() { angular_damp_changed = true; }
 
 	void add_body(Box3DBody3D *p_body) { bodies.insert(p_body); }
-	void remove_body(Box3DBody3D *p_body) { bodies.erase(p_body); }
+	void remove_body(Box3DBody3D *p_body) {
+		bodies.erase(p_body);
+		bodies_with_overrides.erase(p_body);
+	}
 
 	void add_area(Box3DArea3D *p_area) { areas.insert(p_area); }
 	void remove_area(Box3DArea3D *p_area) { areas.erase(p_area); }
+
+	void on_shape_instance_removed(const Box3DShapeInstance *p_shape_instance);
+	void on_object_removed(Box3DCollisionObject3D *p_object);
 
 	/// Highest priority first, matching Godot Physics.
 	void add_active_area(Box3DArea3D *p_area) {

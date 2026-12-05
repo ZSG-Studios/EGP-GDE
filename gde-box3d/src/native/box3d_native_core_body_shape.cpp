@@ -106,6 +106,9 @@ struct MeshTriCollectCtx {
 
 static bool mesh_tri_cb(b3Vec3 a, b3Vec3 b, b3Vec3 c, int triangle_index, void *context) {
 	auto *ctx = static_cast<MeshTriCollectCtx *>(context);
+	if (static_cast<int>(ctx->tris->size()) >= ctx->max_triangles) {
+		return false;
+	}
 	ctx->tris->push_back(QueryTriangle{ a, b, c, triangle_index });
 	return static_cast<int>(ctx->tris->size()) < ctx->max_triangles;
 }

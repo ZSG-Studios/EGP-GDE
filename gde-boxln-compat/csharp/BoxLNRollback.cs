@@ -192,19 +192,14 @@ namespace Gde.BoxLN
                 WindowStart = tick;
                 HasAny = true;
             }
-            uint newestAllowed = WindowStart + (uint)_inputs.Length - 1;
-            if (tick > newestAllowed)
-            {
-                uint shift = tick - newestAllowed;
-                for (uint i = 0; i < shift; i++)
-                {
-                    _present[(WindowStart + i) & _mask] = false;
-                }
-                WindowStart += shift;
-            }
             if (tick < WindowStart)
             {
                 return;
+            }
+            uint capacity = (uint)_inputs.Length;
+            if (tick - WindowStart >= capacity)
+            {
+                DropBefore(tick - capacity + 1);
             }
             _inputs[tick & _mask] = input;
             _present[tick & _mask] = true;
@@ -217,7 +212,7 @@ namespace Gde.BoxLN
         /// <summary>Reads the input for a tick.</summary>
         public bool TryGet(uint tick, out TInput input)
         {
-            if (!HasAny || tick < WindowStart || tick > WindowStart + (uint)_inputs.Length - 1 || !_present[tick & _mask])
+            if (!HasAny || tick < WindowStart || tick - WindowStart >= (uint)_inputs.Length || !_present[tick & _mask])
             {
                 input = default;
                 return false;
@@ -243,10 +238,16 @@ namespace Gde.BoxLN
         /// <summary>Drops history before a tick, once it can no longer be needed.</summary>
         public void DropBefore(uint tick)
         {
-            if (HasAny && tick > WindowStart)
+            if (!HasAny || tick <= WindowStart)
             {
-                WindowStart = tick;
+                return;
             }
+            uint clearCount = Math.Min(tick - WindowStart, (uint)_present.Length);
+            for (uint i = 0; i < clearCount; i++)
+            {
+                _present[(WindowStart + i) & _mask] = false;
+            }
+            WindowStart = tick;
         }
     }
 }

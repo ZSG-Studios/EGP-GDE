@@ -6,30 +6,8 @@ This standalone C# project exercises the installed `gde-duckdb` addon with the m
 
 Run these commands from the workspace root in the x64 developer shell used for EGP builds. Use the normal EGP Windows SDK and .NET setup.
 
-```powershell
-$root = (Get-Location).Path
-$module = Join-Path $root 'egp-gde/gde-duckdb'
-$project = Join-Path $root '.egp-data/tests/duckdb-fixture'
-$build = Join-Path $root '.egp-data/build/validation/duckdb-fixture'
-$sdk = (Join-Path $root 'egp-engine/bin/GodotNuGetPackages').Replace('\', '/')
-$editor = Join-Path $root 'egp-engine/bin/godot.windows.editor.x86_64.mono.console.exe'
-New-Item -ItemType Directory -Path $project -Force | Out-Null
-Copy-Item "$module/tests/godot/*" -Destination $project -Force
-@"
-<configuration>
-  <packageSources>
-    <clear />
-    <add key="EGP SDK" value="$sdk" />
-  </packageSources>
-</configuration>
-"@ | Set-Content -LiteralPath "$project/NuGet.Config"
-cmake --preset windows-debug -S $module -B $build "-DGDE_PROJECT_DIR=$project"
-cmake --build $build
-dotnet build "$project/DuckDBFixture.csproj" --no-incremental
-& $editor --headless --path $project --import
-& $editor --headless --path $project res://test_duckdb.tscn
-```
+Configure the workspace with `xmake f -p windows -a x64 -m debug --egp_install_prefix=<absolute-workspace>/.egp-data/tests/duckdb-fixture`, then build `xmake build -j2 egp-addon-duckdb`. The adapter requires the exact pinned cached Windows SDK and fails when it is absent; no CMake selector or dependency download is used. Keep the matching SDK package source and copy the authored fixture into that isolated project before a managed consumer build.
 
-The CMake configure step installs the typed wrapper into the scratch addon. The native build installs the extension, its manifest, and the adjacent DuckDB runtime. For offline CMake configuration, pass the checksum-pinned archive through `-DEGP_DUCKDB_ARCHIVE=<absolute path>`.
+The native database-only fixture is `xmake build -j2 egp-duckdb-check`. Full Godot fixture/editor import remains a separately scheduled Windows acceptance gate because editor debugger/IDE startup can open listeners. Do not run it on the laptop as a purported socket-free check.
 
 The completion marker is `[duckdb] N/N passed`. A failed assertion or a missing addon exits with code 1. The fixture covers typed parameters and results, explicit input and SQL errors, file persistence, read-only writes, detached result lifetime, and database and transaction ownership.

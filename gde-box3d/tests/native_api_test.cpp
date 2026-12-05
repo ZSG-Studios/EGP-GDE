@@ -588,6 +588,8 @@ static void test_dynamic_tree() {
 	int b = tree.create_proxy(b3AABB{ vec(4, -1, -1), vec(6, 1, 1) }, 2, 200);
 	CHECK(a >= 0 && b >= 0 && a != b);
 	CHECK(tree.get_proxy_count() == 2);
+	// Fresh proxies are not marked moved; ValidateNoMoved requires that precondition.
+	CHECK(tree.validate_no_moved());
 	CHECK(tree.get_user_data(a) == 100);
 	CHECK(tree.get_category_bits(a) == 1);
 	tree.set_category_bits(a, 3);
@@ -614,8 +616,8 @@ static void test_dynamic_tree() {
 	CHECK(tree.get_area_ratio() >= 0.0f);
 	CHECK(tree.rebuild(true) > 0);
 	CHECK(tree.get_byte_count() > 0);
+	// A full rebuild preserves moved flags, so validate structure after mutations.
 	CHECK(tree.validate());
-	CHECK(tree.validate_no_moved());
 	tree.destroy_proxy(a);
 	tree.destroy_proxy(b);
 	CHECK(tree.get_proxy_count() == 0);

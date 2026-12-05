@@ -19,6 +19,8 @@ public partial class LiteEntitySessionNode : Node, INetEventListener
 {
     public const byte DefaultEntitySystemHeader = 1;
     public const byte DefaultCustomPacketHeader = 2;
+    // The upstream allocator starts at 1 and treats MaxPlayers as exclusive.
+    private const int MaxSupportedClients = EntityManager.MaxPlayers - 1;
 
     [Export]
     public string ConnectionKey { get; set; } = "GodotLiteNet";
@@ -83,6 +85,9 @@ public partial class LiteEntitySessionNode : Node, INetEventListener
         ServerSendRate sendRate = ServerSendRate.ThirdOfFPS,
         MaxHistorySize maxHistorySize = MaxHistorySize.Size32)
     {
+        if (MaxClients is < 0 or > MaxSupportedClients)
+            return false;
+
         Stop();
         GodotLiteNetBootstrap.Initialize();
 
@@ -230,7 +235,8 @@ public partial class LiteEntitySessionNode : Node, INetEventListener
 
     void INetEventListener.OnConnectionRequest(ConnectionRequest request)
     {
-        if (!IsServer || (NetManager != null && NetManager.ConnectedPeersCount >= MaxClients))
+        if (!IsServer ||
+            (NetManager != null && NetManager.ConnectedPeersCount >= Math.Min(MaxClients, MaxSupportedClients)))
         {
             request.Reject();
             return;
@@ -250,6 +256,12 @@ public partial class LiteEntitySessionNode : Node, INetEventListener
     {
         if (ServerManager != null)
         {
+            if (ServerManager.PlayersCount >= Math.Min(MaxClients, MaxSupportedClients))
+            {
+                peer.Disconnect();
+                return;
+            }
+
             var transportPeer = new LiteNetLibNetPeer(peer, assignToTag: true);
             NetPlayer player = ServerManager.AddPlayer(transportPeer);
             ServerPlayerJoined?.Invoke(peer, player);
@@ -273,8 +285,8 @@ public partial class LiteEntitySessionNode : Node, INetEventListener
             if (peer.Tag is LiteNetLibNetPeer transportPeer)
             {
                 ServerManager.RemovePlayer(transportPeer);
+                ServerPlayerLeft?.Invoke(peer, disconnectInfo);
             }
-            ServerPlayerLeft?.Invoke(peer, disconnectInfo);
         }
         else
         {

@@ -290,6 +290,7 @@ Dictionary Box3DDynamicTree::box_cast(AABB p_box, Vector3 p_translation, int64_t
 	b3BoxCastInput input = {};
 	input.box = to_box3d(p_box);
 	input.translation = to_box3d(p_translation);
+	input.maxFraction = 1.0f;
 	return b3n_gd::tree_cast_result_to_dict(tree.box_cast(input, static_cast<uint64_t>(p_mask_bits), p_require_all_bits, p_max_results));
 }
 

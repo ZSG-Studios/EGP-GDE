@@ -6,6 +6,10 @@
 #include <godot_cpp/templates/hash_set.hpp>
 #include <godot_cpp/templates/rid_owner.hpp>
 
+#include <mutex>
+#include <thread>
+#include <vector>
+
 #include "bodies/box3d_area_3d.h"
 #include "bodies/box3d_body_3d.h"
 #include "joints/box3d_joint_3d.h"
@@ -303,7 +307,7 @@ public:
 	void _set_active(bool p_active) override;
 	void _init() override;
 	void _step(float p_step) override;
-	void _sync() override {}
+	void _sync() override;
 	void _flush_queries() override;
 	void _end_sync() override {}
 	void _finish() override;
@@ -321,6 +325,12 @@ public:
 
 private:
 	static void _bind_methods();
+	void free_rid_on_owner(const RID &p_rid);
+	void drain_pending_rid_frees();
+
+	const std::thread::id owner_thread = std::this_thread::get_id();
+	std::mutex pending_rid_frees_mutex;
+	std::vector<RID> pending_rid_frees;
 
 	bool active = true;
 	bool flushing_queries = false;
@@ -330,6 +340,9 @@ private:
 
 	mutable RID_PtrOwner<Box3DSpace3D> space_owner;
 	mutable RID_PtrOwner<Box3DBody3D> body_owner;
+	// Unsupported SoftBody nodes still need owned RIDs for attach/free lifecycle.
+	// This metadata never allocates a Box3D body or enters a physics space.
+	mutable RID_Owner<uint64_t> unsupported_soft_body_owner;
 	mutable RID_PtrOwner<Box3DArea3D> area_owner;
 	mutable RID_PtrOwner<Box3DShape3D> shape_owner;
 	mutable RID_PtrOwner<Box3DJoint3D> joint_owner;
