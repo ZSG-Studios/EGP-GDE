@@ -1,6 +1,8 @@
 #include "box3d_generic_6dof_joint_3d.h"
 #include "../spaces/box3d_space_3d.h"
 
+#include <cfloat>
+
 Box3DGeneric6DOFJoint3D::Box3DGeneric6DOFJoint3D(Box3DBody3D *p_body_a, const Transform3D &p_local_ref_a, Box3DBody3D *p_body_b, const Transform3D &p_local_ref_b) :
 		Box3DJoint3D(PhysicsServer3D::JOINT_TYPE_6DOF, p_body_a, p_body_b),
 		local_ref_a(p_local_ref_a),
@@ -28,8 +30,8 @@ Box3DGeneric6DOFJoint3D::Box3DGeneric6DOFJoint3D(Box3DBody3D *p_body_a, const Tr
 		params[axis][PhysicsServer3D::G6DOF_JOINT_ANGULAR_SPRING_STIFFNESS] = 0.0f;
 		params[axis][PhysicsServer3D::G6DOF_JOINT_ANGULAR_SPRING_DAMPING] = 0.0f;
 		params[axis][PhysicsServer3D::G6DOF_JOINT_ANGULAR_SPRING_EQUILIBRIUM_POINT] = 0.0f;
-		params[axis][PhysicsServer3D::G6DOF_JOINT_LINEAR_DRIVE_FORCE_LIMIT] = 300.0f;
-		params[axis][PhysicsServer3D::G6DOF_JOINT_ANGULAR_DRIVE_TORQUE_LIMIT] = 300.0f;
+		params[axis][PhysicsServer3D::G6DOF_JOINT_LINEAR_DRIVE_FORCE_LIMIT] = FLT_MAX;
+		params[axis][PhysicsServer3D::G6DOF_JOINT_ANGULAR_DRIVE_TORQUE_LIMIT] = FLT_MAX;
 
 		// Godot Generic6DOFJoint3D defaults: linear & angular limits enabled at [0, 0] (fully locked).
 		flags[axis][PhysicsServer3D::G6DOF_JOINT_FLAG_ENABLE_LINEAR_LIMIT] = true;

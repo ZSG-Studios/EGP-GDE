@@ -21,6 +21,10 @@ local function private_cpp_contract()
             "-Wno-delete-non-abstract-non-virtual-dtor", "-Wno-unused-command-line-argument", {tools="clang_cl", force=true})
     else
         add_cxxflags("-fno-exceptions", "-fno-rtti", "-fPIC", {force=true})
+        if is_plat("linux") then
+            -- Linked static core objects must not pin the addon through GNU unique symbols.
+            add_cxxflags("-fno-gnu-unique", {tools="gcc"})
+        end
     end
 end
 

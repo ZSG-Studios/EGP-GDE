@@ -1330,7 +1330,8 @@ bool Box3DPhysicsServer3D::_body_test_motion(
 	Vector3 recovery;
 	bool recovered = false;
 
-	static thread_local LocalVector<CharacterCollideResult> character_collide_results;
+	// A nontrivial TLS destructor would pin this extension past engine shutdown.
+	LocalVector<CharacterCollideResult> character_collide_results;
 
 	// 1) Depenetration recovery
 	for (int attempt = 0; attempt < max_recover_attempts; attempt++) {
