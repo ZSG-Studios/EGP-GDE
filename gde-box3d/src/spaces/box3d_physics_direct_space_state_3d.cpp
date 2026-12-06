@@ -6,8 +6,6 @@
 
 #include <cfloat>
 
-static thread_local LocalVector<CastHit> cast_results;
-static thread_local LocalVector<ShapeOverlap> overlap_results;
 
 void Box3DDirectSpaceState3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("cast_shape", "parameters"), &Box3DDirectSpaceState3D::cast_shape);
@@ -58,7 +56,7 @@ int32_t Box3DDirectSpaceState3D::_intersect_point(
 	b3QueryFilter box3d_filter = make_filter(p_collision_mask, p_collide_with_bodies, p_collide_with_areas);
 	SpaceStateQueryFilter query_filter(this, box3d_filter);
 
-	overlap_results.clear();
+	LocalVector<ShapeOverlap> overlap_results;
 	OverlapQueryCollector collector(p_max_results, &query_filter, overlap_results);
 	b3World_OverlapShape(space->get_world_id(), to_box3d_pos(p_position), &proxy, box3d_filter, overlap_callback, &collector);
 
@@ -93,7 +91,7 @@ bool Box3DDirectSpaceState3D::_intersect_ray(
 	SpaceStateQueryFilter query_filter(this, box3d_filter, p_pick_ray);
 
 	if (p_hit_from_inside) {
-		overlap_results.clear();
+		LocalVector<ShapeOverlap> overlap_results;
 
 		b3Vec3 zero_pt = b3Vec3_zero;
 		b3ShapeProxy proxy = { &zero_pt, 1, 0.0f };
@@ -120,7 +118,7 @@ bool Box3DDirectSpaceState3D::_intersect_ray(
 		return false;
 	}
 
-	cast_results.clear();
+	LocalVector<CastHit> cast_results;
 	CastQueryCollector collector(1, &query_filter, true, cast_results);
 	b3World_CastRay(space->get_world_id(), to_box3d_pos(p_from), to_box3d(translation), box3d_filter, cast_callback, &collector);
 
@@ -173,7 +171,7 @@ int32_t Box3DDirectSpaceState3D::_intersect_shape(
 		query.filter = &query_filter;
 		query.margin = p_margin;
 
-		overlap_results.clear();
+		LocalVector<ShapeOverlap> overlap_results;
 		shape->overlap(query, p_transform, overlap_results);
 
 		int count = 0;
@@ -198,7 +196,7 @@ int32_t Box3DDirectSpaceState3D::_intersect_shape(
 	query.margin = p_margin;
 	query.ignore_initial_overlaps = false;
 
-	cast_results.clear();
+	LocalVector<CastHit> cast_results;
 	shape->cast(query, p_transform, cast_results);
 
 	int count = 0;
@@ -243,7 +241,7 @@ bool Box3DDirectSpaceState3D::_cast_motion(
 	query.margin = p_margin;
 	query.ignore_initial_overlaps = true;
 
-	cast_results.clear();
+	LocalVector<CastHit> cast_results;
 	int count = shape->cast(query, p_transform, cast_results);
 
 	if (count == 0) {
@@ -309,7 +307,7 @@ bool Box3DDirectSpaceState3D::_collide_shape(
 		query.filter = &query_filter;
 		query.margin = p_margin;
 
-		overlap_results.clear();
+		LocalVector<ShapeOverlap> overlap_results;
 		shape->overlap(query, p_transform, overlap_results);
 
 		for (const ShapeOverlap &overlap : overlap_results) {
@@ -342,7 +340,7 @@ bool Box3DDirectSpaceState3D::_collide_shape(
 	query.margin = p_margin;
 	query.ignore_initial_overlaps = false;
 
-	cast_results.clear();
+	LocalVector<CastHit> cast_results;
 	int count = shape->cast(query, p_transform, cast_results);
 	cast_results.sort();
 
@@ -383,7 +381,7 @@ bool Box3DDirectSpaceState3D::_rest_info(
 	overlap_query.filter = &query_filter;
 	overlap_query.margin = p_margin;
 
-	overlap_results.clear();
+	LocalVector<ShapeOverlap> overlap_results;
 	int overlap_count = shape->overlap(overlap_query, p_transform, overlap_results);
 
 	if (overlap_count > 0) {
@@ -425,7 +423,7 @@ bool Box3DDirectSpaceState3D::_rest_info(
 	query.find_nearest = true;
 	query.margin = p_margin;
 
-	cast_results.clear();
+	LocalVector<CastHit> cast_results;
 	int cast_count = shape->cast(query, p_transform, cast_results);
 
 	if (cast_count > 0) {
@@ -488,7 +486,7 @@ Dictionary Box3DDirectSpaceState3D::cast_shape(const Ref<PhysicsShapeQueryParame
 	query.find_nearest = true;
 	query.margin = params->get_margin();
 
-	cast_results.clear();
+	LocalVector<CastHit> cast_results;
 	int count = shape->cast(query, transform, cast_results);
 
 	if (count == 0) {
@@ -550,7 +548,7 @@ TypedArray<Dictionary> Box3DDirectSpaceState3D::cast_shape_all(
 	query.find_nearest = false;
 	query.margin = params->get_margin();
 
-	cast_results.clear();
+	LocalVector<CastHit> cast_results;
 	int count = shape->cast(query, transform, cast_results);
 	cast_results.sort();
 

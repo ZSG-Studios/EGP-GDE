@@ -1128,7 +1128,6 @@ PhysicsDirectBodyState2D *Box2DPhysicsServer2D::_body_get_direct_state(const RID
 	return body->get_direct_state();
 }
 
-static thread_local LocalVector<CharacterCollideResult> character_collide_results;
 
 bool Box2DPhysicsServer2D::_body_test_motion(
 		const RID &p_body,
@@ -1140,6 +1139,7 @@ bool Box2DPhysicsServer2D::_body_test_motion(
 		PhysicsServer2DExtensionMotionResult *p_result) const {
 	Box2DBody2D *body = body_owner.get_or_null(p_body);
 	ERR_FAIL_NULL_V(body, false);
+	LocalVector<CharacterCollideResult> character_collide_results;
 
 	Transform2D transform = p_from;
 

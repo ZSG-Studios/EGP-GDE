@@ -6,8 +6,6 @@
 
 #include <godot_cpp/classes/physics_shape_query_parameters2d.hpp>
 
-static thread_local LocalVector<CastHit> cast_results;
-static thread_local LocalVector<ShapeOverlap> overlap_results;
 
 void Box2DDirectSpaceState2D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("cast_shape"), &Box2DDirectSpaceState2D::cast_shape, "parameters");
@@ -45,7 +43,7 @@ int32_t Box2DDirectSpaceState2D::_intersect_point(
 	b2QueryFilter box2d_filter = make_filter(p_collision_mask, p_collide_with_bodies, p_collide_with_areas);
 	SpaceStateQueryFilter query_filter(this, box2d_filter);
 
-	overlap_results.clear();
+	LocalVector<ShapeOverlap> overlap_results;
 	b2ShapeProxy proxy = b2MakeProxy(&transform.p, 1, 0.0);
 	OverlapQueryCollector collector(p_max_results, query_filter, overlap_results);
 	b2World_OverlapShape(space->get_world_id(), b2Pos_zero, &proxy, box2d_filter, overlap_callback, &collector);
@@ -80,7 +78,7 @@ bool Box2DDirectSpaceState2D::_intersect_ray(
 	SpaceStateQueryFilter query_filter(this, box2d_filter);
 
 	if (p_hit_from_inside) {
-		overlap_results.clear();
+		LocalVector<ShapeOverlap> overlap_results;
 
 		b2Vec2 from = to_box2d(p_from);
 		b2ShapeProxy proxy = b2MakeProxy(&from, 1, 0.0);
@@ -103,7 +101,7 @@ bool Box2DDirectSpaceState2D::_intersect_ray(
 		}
 	}
 
-	cast_results.clear();
+	LocalVector<CastHit> cast_results;
 	CastQueryCollector collector(1, query_filter, true, cast_results);
 	b2World_CastRay(space->get_world_id(), to_box2d(p_from), to_box2d(p_to - p_from), box2d_filter, cast_callback, &collector);
 
@@ -162,7 +160,7 @@ int32_t Box2DDirectSpaceState2D::_intersect_shape(
 	query.margin = p_margin;
 	query.ignore_intial_overlaps = false;
 
-	cast_results.clear();
+	LocalVector<CastHit> cast_results;
 	shape->cast(query, p_transform, cast_results);
 
 	int count = 0;
@@ -210,7 +208,7 @@ bool Box2DDirectSpaceState2D::_cast_motion(
 	query.margin = p_margin;
 	query.ignore_intial_overlaps = true;
 
-	cast_results.clear();
+	LocalVector<CastHit> cast_results;
 	int count = shape->cast(query, p_transform, cast_results);
 
 	if (count == 0) {
@@ -263,7 +261,7 @@ bool Box2DDirectSpaceState2D::_collide_shape(
 	query.margin = p_margin;
 	query.ignore_intial_overlaps = false;
 
-	cast_results.clear();
+	LocalVector<CastHit> cast_results;
 	int count = shape->cast(query, p_transform, cast_results);
 	cast_results.sort();
 
@@ -306,7 +304,7 @@ bool Box2DDirectSpaceState2D::_rest_info(
 	overlap_query.max_results = 1;
 	overlap_query.margin = p_margin;
 
-	overlap_results.clear();
+	LocalVector<ShapeOverlap> overlap_results;
 	int overlap_count = shape->overlap(overlap_query, p_transform, overlap_results);
 
 	if (overlap_count > 0) {
@@ -347,7 +345,7 @@ bool Box2DDirectSpaceState2D::_rest_info(
 	query.find_nearest = true;
 	query.margin = p_margin;
 
-	cast_results.clear();
+	LocalVector<CastHit> cast_results;
 	int cast_count = shape->cast(query, p_transform, cast_results);
 
 	if (cast_count > 0) {
@@ -398,7 +396,7 @@ Dictionary Box2DDirectSpaceState2D::cast_shape(const Ref<PhysicsShapeQueryParame
 	query.find_nearest = true;
 	query.margin = params->get_margin();
 
-	cast_results.clear();
+	LocalVector<CastHit> cast_results;
 	int count = shape->cast(query, transform, cast_results);
 
 	if (count == 0) {
@@ -456,7 +454,7 @@ TypedArray<Dictionary> Box2DDirectSpaceState2D::cast_shape_all(
 	query.find_nearest = false;
 	query.margin = params->get_margin();
 
-	cast_results.clear();
+	LocalVector<CastHit> cast_results;
 	int count = shape->cast(query, transform, cast_results);
 	cast_results.sort();
 

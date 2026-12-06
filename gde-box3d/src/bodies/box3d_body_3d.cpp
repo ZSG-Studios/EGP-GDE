@@ -542,7 +542,7 @@ void Box3DBody3D::get_contacts(int p_max_count) {
 		p_max_count = capacity * B3_MAX_MANIFOLDS * B3_MAX_MANIFOLD_POINTS;
 	}
 
-	static thread_local LocalVector<b3ContactData> data;
+	LocalVector<b3ContactData> data;
 	data.resize(capacity);
 	int contact_count = b3Body_GetContactData(body_id, data.ptr(), capacity);
 
