@@ -1,4 +1,5 @@
 -- Native first-party addon graph. Vendor native builds are separate adapters.
+set_allowedplats("linux", "windows")
 local root = path.directory(os.scriptdir())
 local data_root = get_config("egp_generated_root") or path.join(root, ".egp-data")
 includes("xmake/addons.lua")
