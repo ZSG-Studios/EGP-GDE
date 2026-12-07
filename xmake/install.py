@@ -18,6 +18,8 @@ def main():
     parser.add_argument("--data-root")
     args = parser.parse_args()
     args.arch = {"x64": "x86_64"}.get(args.arch, args.arch)
+    if args.platform not in ("linux", "windows"):
+        raise ValueError(f"Unsupported addon install platform: {args.platform}; supported platforms are linux and windows")
     if args.module == "duckdb" and (args.platform != "windows" or args.arch != "x86_64" or args.precision != "single"):
         raise ValueError("DuckDB requires Windows x64, single precision, standard threaded EGP")
     root = Path(args.root).resolve()
@@ -49,7 +51,7 @@ def main():
         lib = Path(args.library).resolve()
         if not lib.is_file():
             raise ValueError(f"Missing compiled library: {lib}")
-        platform = {"macosx": "macos"}.get(args.platform, args.platform)
+        platform = args.platform
         dest = addon / "bin" / platform
         dest.mkdir(parents=True, exist_ok=True)
         shutil.copy2(lib, dest / lib.name)

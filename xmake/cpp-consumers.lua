@@ -4,6 +4,7 @@ for _,name in ipairs({"tutorial","tests"}) do
     local consumer=name
     target("egp-cpp-"..consumer.."-api")
         set_kind("static")
+        add_rules("egp.gde.generated-root")
         set_default(false)
         set_languages("cxx17")
         set_policy("build.fence",true)
@@ -19,7 +20,6 @@ for _,name in ipairs({"tutorial","tests"}) do
         else
             add_cxxflags("-fPIC","-fno-exceptions","-fno-gnu-unique",{force=true})
             if is_plat("linux") then add_defines("LINUX_ENABLED","UNIX_ENABLED",{public=true}) end
-            if is_plat("macosx") then add_defines("MACOS_ENABLED","UNIX_ENABLED",{public=true}) end
         end
         on_load(function(target)
             local profile=import("cpp_profile",{rootdir=path.join(workspace,"egp-gde/xmake")})
@@ -44,6 +44,7 @@ end
 
 target("egp-cpp-tutorial")
     set_kind("phony")
+    add_rules("egp.gde.generated-root")
     set_default(false)
     add_deps("egp-cpp-tutorial-api")
     on_build(function(target)
@@ -53,6 +54,7 @@ target_end()
 
 target("egp-cpp-test-extension")
     set_kind("shared")
+    add_rules("egp.gde.generated-root")
     set_default(false)
     set_languages("cxx17")
     add_deps("egp-cpp-tests-api")
@@ -91,6 +93,7 @@ target_end()
 
 target("egp-cpp-tests")
     set_kind("phony")
+    add_rules("egp.gde.generated-root")
     set_default(false)
     add_deps("egp-cpp-test-extension")
     on_run(function() raise("egp-cpp-tests compiles the extension only; no runtime test suite is scheduled") end)

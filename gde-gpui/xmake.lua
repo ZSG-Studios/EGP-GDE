@@ -30,6 +30,7 @@ end
 
 target("egp-gpui-quickjs")
     set_kind("static")
+    add_rules("egp.gde.generated-root")
     set_default(false)
     set_policy("build.fence", true)
     set_languages("c11")
@@ -66,6 +67,7 @@ target_end()
 
 target("egp-gpui-core")
     set_kind("static")
+    add_rules("egp.gde.generated-root")
     set_default(false)
     set_policy("build.fence", true)
     private_cpp_contract()
@@ -78,16 +80,10 @@ target("egp-gpui-core")
     on_load(function(target)
         local gpui = import("gpui", {rootdir=path.join(workspace, "egp-gde/xmake")})
         local layout = gpui.source(target, workspace)
-        if target:is_plat("macosx") then
-            target:add("files", layout.source_files["gpui.cpp"], {always_added=true, cxxflags={"-x", "objective-c++", "-fobjc-arc", "-Wno-deprecated-declarations"}})
-        else target:add("files", layout.source_files["gpui.cpp"], {always_added=true}) end
+        target:add("files", layout.source_files["gpui.cpp"], {always_added=true})
         target:add("includedirs", layout.source_dir, {public=true})
     end)
     if is_plat("windows") then for _, link in ipairs(windows_links) do add_syslinks(link, {public=true}) end end
-    if is_plat("macosx") then
-        add_frameworks("Cocoa", "CoreServices", "CoreText", "CoreGraphics", "QuartzCore", "ImageIO", "IOKit",
-            "WebKit", "AudioToolbox", "AVFoundation", "Speech", {public=true})
-    end
     before_build(function(target)
         local gpui = import("gpui", {rootdir=path.join(workspace, "egp-gde/xmake")})
         gpui.platform(target, workspace)
@@ -96,6 +92,7 @@ target_end()
 
 egp_gde_addon("gpui", nil, "cxx20")
 target("egp-addon-gpui")
+    add_rules("egp.gde.generated-root")
     -- No private exception/RTTI flags leak from the embedding core to Godot.
     add_deps("egp-gpui-core")
     add_includedirs(path.join(module, "src/host"))
@@ -103,6 +100,7 @@ target_end()
 
 target("egp-test-gpui")
     set_kind("binary")
+    add_rules("egp.gde.generated-root")
     set_default(false)
     private_cpp_contract()
     set_targetdir(path.join(output, "fixtures"))
@@ -118,6 +116,7 @@ target_end()
 
 target("egp-gpui-check")
     set_kind("phony")
+    add_rules("egp.gde.generated-root")
     set_default(false)
     add_deps("egp-test-gpui")
     on_build(function(target)
@@ -130,6 +129,7 @@ target_end()
 -- Lightweight ABI/link consumer remains runnable without desktop GPUI headers.
 target("egp-test-gpui-quickjs")
     set_kind("binary")
+    add_rules("egp.gde.generated-root")
     set_default(false)
     set_languages("c11")
     set_runtimes("MT")
@@ -149,6 +149,7 @@ target_end()
 
 target("egp-gpui-quickjs-check")
     set_kind("phony")
+    add_rules("egp.gde.generated-root")
     set_default(false)
     add_deps("egp-test-gpui-quickjs")
     on_build(function(target)

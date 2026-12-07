@@ -8,6 +8,10 @@ rule("egp.gde.generated-root")
     on_load(function(target)
         local layout=import("layout", {rootdir=path.join(root, "egp-tools/xmake")})
         target:data_set("egp.gde.data_root", layout.generated_root(root, get_config("egp_generated_root")))
+        local platform = target:plat()
+        if platform ~= "linux" and platform ~= "windows" then
+            raise("macOS and non-Linux/Windows addon profiles are retired")
+        end
         local arch = target:arch()
         assert(arch == "x64" or arch == "x86_64" or arch == "arm64", "EGP native addon/CPP profiles require desktop x86_64 or arm64; legacy 32-bit profiles are retired")
     end)
@@ -100,7 +104,6 @@ target("egp-cpp")
     else
         add_cxxflags("-fPIC", "-fno-exceptions", "-fno-gnu-unique", {tools = {"gcc", "clang"}})
         if is_plat("linux") then add_defines("LINUX_ENABLED", "UNIX_ENABLED", {public = true}) end
-        if is_plat("macosx") then add_defines("MACOS_ENABLED", "UNIX_ENABLED", {public = true}) end
     end
 target_end()
 
@@ -142,7 +145,10 @@ function egp_gde_addon(module, vendor, language)
         set_targetdir(path.join(data_root, "build/xmake/$(plat)/$(arch)/$(mode)/gde/lib"))
         set_objectdir(path.join(data_root, "build/xmake/$(plat)/$(arch)/$(mode)/gde/.objs/$(target)"))
         set_dependir(path.join(data_root, "build/xmake/$(plat)/$(arch)/$(mode)/gde/.deps/$(target)"))
-        local platform = is_plat("macosx") and "macos" or get_config("plat") or os.host()
+        local platform = get_config("plat") or os.host()
+        if platform ~= "linux" and platform ~= "windows" then
+            raise("macOS and non-Linux/Windows addon profiles are retired")
+        end
         local arch = get_config("arch") or os.arch()
         if arch == "x64" then arch = "x86_64" end
         local config = is_mode("release") and "template_release" or "template_debug"

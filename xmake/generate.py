@@ -37,6 +37,32 @@ def safe_output(data, output):
     return output
 
 
+def require_editor_runtime(editor):
+    # TOOLS_ENABLED uses adjacent GodotSharp/Api/Debug (godotsharp_dirs.cpp).
+    # gd_mono.cpp loads GodotPlugins plus its runtimeconfig; the managed plugin
+    # initializes GodotSharp and the editor API. Hostfxr resolution/overrides
+    # remain the engine's responsibility, not a bundled-runtime requirement.
+    assemblies = editor.parent / "GodotSharp/Api/Debug"
+    required = ("GodotPlugins.dll", "GodotPlugins.runtimeconfig.json",
+                "GodotSharp.dll", "GodotSharpEditor.dll")
+    missing = [name for name in required if not (assemblies / name).is_file()]
+    problem = "missing " + ", ".join(missing) if missing else None
+    if not problem:
+        try:
+            config = json.loads((assemblies / "GodotPlugins.runtimeconfig.json").read_text(encoding="utf-8-sig"))
+            if not isinstance(config, dict) or not isinstance(config.get("runtimeOptions"), dict):
+                problem = "GodotPlugins.runtimeconfig.json lacks runtimeOptions"
+        except (OSError, UnicodeError, ValueError) as error:
+            problem = f"invalid GodotPlugins.runtimeconfig.json ({error})"
+    if problem:
+        raise ValueError(
+            f"Cannot launch API collection with editor {editor}: {assemblies}: {problem}. "
+            "Build/stage the matching egp-sdk beside this editor, select an SDK-backed "
+            "--egp_editor, or supply --egp_api=<matching engine-only extension_api.json>. "
+            "DOTNET_ROOT overrides select the .NET host; they do not relocate GodotSharp assemblies."
+        )
+
+
 def engine_api(root, editor, api, data=None):
     data = data_root(root) if data is None else data
     if api:
@@ -59,6 +85,7 @@ def engine_api(root, editor, api, data=None):
         if (saved.get("editor_sha256") == key and saved.get("api_sha256") == digest(api)
                 and saved.get("tooling_args") == engine_tool_args()):
             return api
+    require_editor_runtime(editor)
     # Engine-only scratch project prevents extension/native project contamination.
     project = cache / "xmake-dump"
     project.mkdir(exist_ok=True)
