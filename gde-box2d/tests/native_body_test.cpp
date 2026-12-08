@@ -8,8 +8,33 @@
 #include "test_common.h"
 
 #include <cstring>
+#include <limits>
 
 using namespace box2d_native;
+
+static void test_near_assertion_boundaries() {
+	const double nan = std::numeric_limits<double>::quiet_NaN();
+	const double infinity = std::numeric_limits<double>::infinity();
+	CHECK(test_is_near(3.0, 3.0, 0.0), "exact values accept zero tolerance");
+	CHECK(test_is_near(3.25, 3.0, 0.5), "finite values inside tolerance pass");
+	CHECK(test_is_near(3.5, 3.0, 0.5), "inclusive tolerance boundary passes");
+	CHECK(!test_is_near(3.75, 3.0, 0.5), "finite values outside tolerance fail");
+	CHECK(!test_is_near(nan, 3.0, 0.5), "NaN actual fails");
+	CHECK(!test_is_near(3.0, nan, 0.5), "NaN expected fails");
+	CHECK(!test_is_near(nan, nan, 0.5), "two NaN operands fail");
+	CHECK(!test_is_near(infinity, 3.0, 0.5), "infinite actual fails");
+	CHECK(!test_is_near(3.0, -infinity, 0.5), "infinite expected fails");
+	CHECK(!test_is_near(infinity, infinity, 0.5), "matching infinities fail");
+	CHECK(!test_is_near(3.0, 3.0, nan), "NaN tolerance fails");
+	CHECK(!test_is_near(3.0, 3.0, infinity), "infinite tolerance fails");
+	CHECK(!test_is_near(3.0, 3.0, -0.5), "negative tolerance fails");
+
+	int actual_calls = 0, expected_calls = 0, tolerance_calls = 0;
+	CHECK_NEAR((++actual_calls, 3.25), (++expected_calls, 3.0), (++tolerance_calls, 0.5),
+			"macro uses the finite predicate");
+	CHECK(actual_calls == 1 && expected_calls == 1 && tolerance_calls == 1,
+			"macro evaluates each argument once");
+}
 
 static void test_body_invalid_ids() {
 	const int64_t null_id = 0;
@@ -190,6 +215,7 @@ static void test_body_setters_getters_roundtrip() {
 }
 
 int main() {
+	RUN_TEST(test_near_assertion_boundaries);
 	RUN_TEST(test_body_invalid_ids);
 	RUN_TEST(test_body_setters_getters_roundtrip);
 	TEST_SUMMARY("native_body_test");

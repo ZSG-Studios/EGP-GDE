@@ -80,9 +80,13 @@ public:
 	// Shared process-wide gpui::App access and non-blocking event-loop pump.
 	static gpui::App *shared_app();
 	static bool pump();
+	// Requests during adapter callbacks complete after the active host operation returns.
 	static void shutdown_shared_app();
 
 private:
+#ifdef GDE_GPUI_LIFECYCLE_TEST
+	friend struct GpuiHostLifecycleTest;
+#endif
 	struct Impl;
 	Impl *impl_ = nullptr;
 };

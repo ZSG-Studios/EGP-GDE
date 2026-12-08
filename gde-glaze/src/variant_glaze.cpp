@@ -35,7 +35,13 @@ bool to_godot(const std::string &text, String &out, String &err) {
 		err = "A decoded string contains malformed UTF-8.";
 		return false;
 	}
-	out = String::utf8(text.c_str(), static_cast<int>(text.size()));
+	if (text.compare(0, 3, "\xEF\xBB\xBF") == 0) {
+		// A decoded U+FEFF is data, not the UTF-8 transport BOM Godot strips.
+		const std::string prefixed = " " + text;
+		out = String::utf8(prefixed.data(), static_cast<int>(prefixed.size())).substr(1);
+	} else {
+		out = String::utf8(text.data(), static_cast<int>(text.size()));
+	}
 	return true;
 }
 

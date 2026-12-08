@@ -17,17 +17,19 @@ extension is enabled.
 
 ## Requirements
 
-- Godot 4.7 or later
+- Matching EGP 4.8 Mono editor and .NET 11 SDK; Windows x64 or Linux x86_64 with Vulkan and Forward+
 - To build from source: the workspace-qualified xmake, a C++ compiler, Git and Python 3
 
 ## Installation
 
-The EGP build installs the extension under `egp-project/addons/gde_box2d/`, including the
-manifest and platform libraries in `bin/`.
+The EGP build stages the extension under `<install-prefix>/addons/gde_box2d/`, including the
+manifest and platform libraries in `bin/`. The default prefix is
+`.egp-data/build/xmake/<plat>/<arch>/<mode>/install/project`; an explicit isolated prefix may override it.
+It does not install into the live game project automatically.
 
 To use it in your own project:
 
-1. Copy `egp-project/addons/gde_box2d/` into that project's `addons/` folder. Keep the addon
+1. Copy the qualified `<install-prefix>/addons/gde_box2d/` into that project's `addons/` folder. Keep the addon
    directory name and layout so the paths in the manifest resolve.
 2. Open the project. Godot loads the extension at startup.
 3. In **Project Settings → Physics → 2D**, set **Physics Engine** to `Box2D`.
@@ -38,17 +40,19 @@ extension has loaded, which makes the dropdown a quick way to confirm the instal
 
 ## Building from source
 
+All compilation and headless CPU/import tests run on `dev-server`: Fedora WSL2 ext4 for Linux and native NTFS for Windows. From this PC, source `dev-env.sh` to dispatch xmake remotely. Physical Linux GPU checks use this PC; physical Windows GPU checks use `dev-laptop-win`, with the assigned guards and immutable matching artifacts. The examples below do not qualify an untested platform, mode or package.
+
 ```sh
 # Run from the integration workspace root with a matching editor/API.
-xmake f -p linux -a x86_64 -m debug --egp_editor=/absolute/verified/editor
-xmake build -j2 egp-addon-box2d
+xmake f -p linux -a x86_64 -m debug --egp_graphics=vulkan --egp_editor=/absolute/verified/editor
+xmake build -j32 egp-addon-box2d
 ```
 
 Run from the workspace root. Intermediates live under the configured `.egp-data/build/xmake/<plat>/<arch>/<mode>/gde`, and installation stays in the isolated install project. The extension consumes the pinned Box2D adapter. Select `-m debug` or `-m release`; runtime manifests retain the expected template_debug/template_release filenames.
 
 ## Testing
 
-Build and run the focused native fixtures through xmake, for example `xmake run -j2 egp-test-box2d-body`. `egp-native-tests` aggregates the registered offline native fixtures. Windows compilation/runtime acceptance is separate from Linux evidence.
+Build and run the focused native fixtures through xmake, for example `xmake run egp-test-box2d-body`. `egp-native-tests` aggregates the registered offline native fixtures. Windows compilation/runtime acceptance is separate from Linux evidence.
 
 The managed `box2d-level` and `box2d-solver` cases exercise the installed addon. Use the staged
 project and runner described in the [validation guide](../../egp-validation/README.md).
@@ -56,8 +60,8 @@ project and runner described in the [validation guide](../../egp-validation/READ
 ## Project settings
 
 Box2D specific settings live under `physics/box_2d/` in Project Settings. They are read once at
-startup, so **changing one requires a restart**. See [docs/settings.md](docs/settings.md) for the
-full table.
+startup, so **changing one requires a restart**. The current definitions are in
+[box2d_project_settings.cpp](src/box2d_project_settings.cpp).
 
 ## Additional APIs
 
@@ -78,15 +82,23 @@ Attaches an arbitrary value to a body. It is the value handed back by
 
 Together they drive thousands of bodies from a single `MultiMesh`:
 
-```gdscript
-func _physics_process(_delta: float) -> void:
-    var events := Box2DPhysicsServer2D.space_get_body_move_events(get_world_2d().space)
-    for i in range(0, events.size(), 2):
-        var index = events[i]
-        if index == null:
-            continue
-        multimesh.set_instance_transform_2d(index, events[i + 1])
+Use the generated C# wrapper around the **live** physics server (do not instantiate another server). In a `Node2D`, with the installed generated bindings and a `MultiMesh` named `multimesh`:
+
+```csharp
+var box2d = new Gde.Generated.Box2DPhysicsServer2D(
+    Godot.Engine.GetSingleton("PhysicsServer2D"));
+var events = box2d.SpaceGetBodyMoveEvents(GetWorld2D().Space);
+for (int i = 0; i < events.Count; i += 2)
+{
+    if (events[i].VariantType == Godot.Variant.Type.Nil)
+        continue;
+    multimesh.SetInstanceTransform2D(
+        (int)events[i].AsInt64(), events[i + 1].AsTransform2D());
+}
 ```
+
+EGP does not include GDScript. The upstream Godot version references describe the extension
+lineage; use the matching EGP API/SDK for this workspace.
 
 ### `cast_shape(parameters) -> Dictionary`
 

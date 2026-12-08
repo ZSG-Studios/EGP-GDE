@@ -1,6 +1,57 @@
 #include "box2d_shape_instance.h"
 #include "../bodies/box2d_collision_object_2d.h"
 
+#include <mutex>
+#include <unordered_map>
+
+namespace {
+// LocalVector can bitwise-reallocate instances, so identity is owner + slot,
+// never the instance address. Ordered erase moves keep the destination slot.
+std::mutex one_way_directions_mutex;
+std::unordered_map<const Box2DCollisionObject2D *, std::unordered_map<int, Vector2>> one_way_directions;
+
+Vector2 take_one_way_direction(const Box2DCollisionObject2D *p_owner, int p_index) {
+	const std::lock_guard<std::mutex> lock(one_way_directions_mutex);
+	auto owner = one_way_directions.find(p_owner);
+	if (owner == one_way_directions.end()) {
+		return Vector2(0.0, 1.0);
+	}
+	auto value = owner->second.find(p_index);
+	Vector2 direction(0.0, 1.0);
+	if (value != owner->second.end()) {
+		direction = value->second;
+		owner->second.erase(value);
+	}
+	if (owner->second.empty()) {
+		one_way_directions.erase(owner);
+	}
+	return direction;
+}
+
+Vector2 get_one_way_direction(const Box2DShapeInstance *p_instance) {
+	const std::lock_guard<std::mutex> lock(one_way_directions_mutex);
+	auto owner = one_way_directions.find(p_instance->get_collision_object());
+	if (owner != one_way_directions.end()) {
+		auto value = owner->second.find(p_instance->get_index());
+		if (value != owner->second.end()) {
+			return value->second;
+		}
+	}
+	return Vector2(0.0, 1.0);
+}
+}
+
+// Hidden module-internal bridge called by the server's existing public API.
+void egp_box2d_set_one_way_direction(const Box2DShapeInstance *p_instance, const Vector2 &p_direction) {
+	const Vector2 direction = p_direction.normalized();
+	if (direction == Vector2(0.0, 1.0)) {
+		take_one_way_direction(p_instance->get_collision_object(), p_instance->get_index());
+		return;
+	}
+	const std::lock_guard<std::mutex> lock(one_way_directions_mutex);
+	one_way_directions[p_instance->get_collision_object()][p_instance->get_index()] = direction;
+}
+
 Box2DShapeInstance::Box2DShapeInstance(
 		Box2DCollisionObject2D *p_object,
 		Box2DShape2D *p_shape,
@@ -25,16 +76,21 @@ Box2DShapeInstance::Box2DShapeInstance(Box2DShapeInstance &&p_other) noexcept {
 
 Box2DShapeInstance &Box2DShapeInstance::operator=(Box2DShapeInstance &&p_other) noexcept {
 	if (this != &p_other) {
+		const Vector2 direction = take_one_way_direction(p_other.object, p_other.index);
+		const int destination_index = index >= 0 ? index : p_other.index;
 		_release();
 		object = p_other.object;
 		shape = p_other.shape;
 		shape_type = p_other.shape_type;
 		shape_ids = std::move(p_other.shape_ids);
-		index = p_other.index;
+		index = destination_index;
 		transform = p_other.transform;
 		disabled = p_other.disabled;
 		one_way_collision = p_other.one_way_collision;
 		one_way_collision_margin = p_other.one_way_collision_margin;
+		if (object && index >= 0) {
+			egp_box2d_set_one_way_direction(this, direction);
+		}
 		p_other.object = nullptr;
 		p_other.shape = nullptr;
 	}
@@ -42,6 +98,9 @@ Box2DShapeInstance &Box2DShapeInstance::operator=(Box2DShapeInstance &&p_other) 
 }
 
 void Box2DShapeInstance::_release() {
+	if (object && index >= 0) {
+		take_one_way_direction(object, index);
+	}
 	if (shape && object) {
 		shape->remove_from_body(this);
 		shape->remove_object_reference(object);
@@ -92,7 +151,8 @@ b2ShapeDef Box2DShapeInstance::get_shape_def() {
 }
 
 Vector2 Box2DShapeInstance::get_one_way_normal() const {
-	return -(get_transform() * get_collision_object()->get_transform()).columns[1].normalized();
+	const Transform2D world = get_collision_object()->get_transform() * get_transform();
+	return -world.basis_xform(get_one_way_direction(this)).normalized();
 }
 
 bool Box2DShapeInstance::should_filter_one_way_collision(const Vector2 &p_motion, const Vector2 &p_normal, float p_depth) const {

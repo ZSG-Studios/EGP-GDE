@@ -1,12 +1,16 @@
 # DuckDB for Enhanced Godot Project
 
+The supported EGP renderer is Vulkan with Forward+ on Windows and Linux; this optional addon remains Windows x64 only because of its pinned vendor SDK. Use the matching EGP 4.8 Mono/.NET 11 cohort. Headless database checks use the dummy method/driver, not a renderer acceptance test.
+
 This optional Windows x64 GDExtension embeds DuckDB through its C interface. It uses the official shared library from [DuckDB v2.0.1](https://github.com/duckdb/duckdb/releases/tag/v2.0.1), pinned to [commit 8d78114](https://github.com/duckdb/duckdb/commit/8d78114e90a53823803660bf821f6073ac87da8c) and verified by SHA-256 by the vendor xmake dependency adapter. The [MIT license](licenses/DuckDB.txt) ships with the addon.
 
 ## Build and test
 
-From the integration workspace root configure `xmake f -p windows -a x64 -m debug`, then build `xmake build -j2 egp-addon-duckdb`. The dependency adapter consumes the exact checksum-qualified cached SDK; a missing cache fails without downloading. See `egp-tools/xmake/dependencies/inventory.json` for its pinned archive path/hash. The standalone fixture target is `egp-duckdb-check`; Linux is unsupported.
+All compilation and headless CPU/import tests run on `dev-server`: Fedora WSL2 ext4 for Linux and native NTFS for Windows. From this PC, source `dev-env.sh` to dispatch xmake remotely. Physical Linux GPU checks use this PC; physical Windows GPU checks use `dev-laptop-win`, with the assigned guards and immutable matching artifacts. The examples below do not qualify an untested platform, mode or package. DuckDB compilation and headless database execution use the Windows lane only.
 
-The addon uses `addons/gde_duckdb/bin/gde_duckdb.gdextension`. Keep the native extension and `duckdb.dll` together under `bin/windows`. Both build configurations use the same upstream `duckdb.dll`. Run CTest against the preset build directory for the native checks. The [standalone Godot fixture](tests/godot/README.md) exercises the managed boundary.
+From the integration workspace root configure `xmake f -p windows -a x64 -m debug --egp_graphics=vulkan`, then build `xmake build -j32 egp-addon-duckdb`. The dependency adapter consumes the exact checksum-qualified cached SDK; a missing cache fails without downloading. See `egp-tools/xmake/dependencies/inventory.json` for its pinned archive path/hash. The standalone fixture target is `egp-duckdb-check`; Linux is unsupported.
+
+The addon uses `addons/gde_duckdb/bin/gde_duckdb.gdextension`. Keep the native extension and `duckdb.dll` together under `bin/windows`. Both build configurations use the same upstream `duckdb.dll`. Run `xmake build -j32 egp-duckdb-check` for the native checks; first-party CTest/preset entrypoints are retired. The [standalone Godot fixture](tests/godot/README.md) exercises the managed boundary.
 
 ## Database API
 

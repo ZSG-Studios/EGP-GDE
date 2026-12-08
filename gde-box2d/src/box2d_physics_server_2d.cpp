@@ -1,6 +1,10 @@
 #include "box2d_physics_server_2d.h"
 
 #include <string.h>
+#include <mutex>
+#include <thread>
+#include <unordered_map>
+#include <vector>
 
 #include "shapes/box2d_capsule_shape_2d.h"
 #include "shapes/box2d_circle_shape_2d.h"
@@ -15,8 +19,53 @@
 #include "joints/box2d_groove_joint_2d.h"
 #include "joints/box2d_pin_joint_2d.h"
 
+// Internal bridge; no public header, ClassDB method or class-layout change.
+void egp_box2d_set_one_way_direction(const Box2DShapeInstance *p_instance, const Vector2 &p_direction);
+
 namespace {
 constexpr char PHYSICS_SERVER_NAME[] = "Box2DPhysicsServer2D";
+
+// Keep finalizer-thread frees out of RID tables and live Box2D worlds without
+// changing the public server layout. Each server owns its queue until shutdown.
+struct PendingRidFrees {
+	std::thread::id owner_thread = std::this_thread::get_id();
+	std::vector<RID> rids;
+};
+std::mutex pending_rid_frees_mutex;
+std::unordered_map<Box2DPhysicsServer2D *, PendingRidFrees> pending_rid_frees;
+
+bool queue_foreign_rid_free(Box2DPhysicsServer2D *p_server, const RID &p_rid) {
+	const std::lock_guard<std::mutex> lock(pending_rid_frees_mutex);
+	auto it = pending_rid_frees.find(p_server);
+	if (it == pending_rid_frees.end()) {
+		return true;
+	}
+	if (it->second.owner_thread == std::this_thread::get_id()) {
+		return false;
+	}
+	it->second.rids.push_back(p_rid);
+	return true;
+}
+
+void queue_callback_rid_free(Box2DPhysicsServer2D *p_server, const RID &p_rid) {
+	const std::lock_guard<std::mutex> lock(pending_rid_frees_mutex);
+	auto it = pending_rid_frees.find(p_server);
+	ERR_FAIL_COND(it == pending_rid_frees.end());
+	it->second.rids.push_back(p_rid);
+}
+
+void drain_pending_rid_frees(Box2DPhysicsServer2D *p_server) {
+	std::vector<RID> ready;
+	{
+		const std::lock_guard<std::mutex> lock(pending_rid_frees_mutex);
+		auto it = pending_rid_frees.find(p_server);
+		ERR_FAIL_COND(it == pending_rid_frees.end() || it->second.owner_thread != std::this_thread::get_id());
+		ready.swap(it->second.rids);
+	}
+	for (const RID &rid : ready) {
+		p_server->_free_rid(rid);
+	}
+}
 
 // Ends every snapshot image this server hands out, after Box2D's own image.
 constexpr uint32_t SNAPSHOT_TRAILER_MAGIC = 0x33454447; // "GDE3"
@@ -168,10 +217,12 @@ bool Box2DPhysicsServer2D::space_restore(const RID &p_space, const PackedByteArr
 }
 
 void Box2DPhysicsServer2D::space_step(const RID &p_space, float p_step) {
+	ERR_FAIL_COND(flushing_queries);
+	drain_pending_rid_frees(this);
 	Box2DSpace2D *space = space_owner.get_or_null(p_space);
 	ERR_FAIL_NULL(space);
 	ERR_FAIL_COND(space->is_locked());
-	ERR_FAIL_COND(p_step <= 0.0f);
+	ERR_FAIL_COND(!Math::is_finite(p_step) || p_step <= 0.0f);
 
 	// The same sequence the engine's physics frame runs for a space, so a manual step is a full tick:
 	// exception joints are committed, the world steps, and force-integration callbacks run.
@@ -181,9 +232,17 @@ void Box2DPhysicsServer2D::space_step(const RID &p_space, float p_step) {
 	flushing_queries = true;
 	space->sync_state();
 	flushing_queries = false;
+	// All callbacks and space iteration have unwound before any requested free.
+	drain_pending_rid_frees(this);
+	_flush_pending_deletions();
 }
 
-Box2DPhysicsServer2D::Box2DPhysicsServer2D() {
+Box2DPhysicsServer2D::Box2DPhysicsServer2D() :
+		flushing_queries(false) {
+	{
+		const std::lock_guard<std::mutex> lock(pending_rid_frees_mutex);
+		pending_rid_frees.emplace(this, PendingRidFrees{});
+	}
 	Engine *engine = Engine::get_singleton();
 
 	if (engine->has_singleton(PHYSICS_SERVER_NAME)) {
@@ -194,6 +253,12 @@ Box2DPhysicsServer2D::Box2DPhysicsServer2D() {
 }
 
 Box2DPhysicsServer2D::~Box2DPhysicsServer2D() {
+	drain_pending_rid_frees(this);
+	_flush_pending_deletions();
+	{
+		const std::lock_guard<std::mutex> lock(pending_rid_frees_mutex);
+		pending_rid_frees.erase(this);
+	}
 	Engine::get_singleton()->unregister_singleton(PHYSICS_SERVER_NAME);
 }
 
@@ -753,12 +818,13 @@ void Box2DPhysicsServer2D::_body_set_shape_disabled(const RID &p_body, int32_t p
 	return body->set_shape_disabled(p_shape_idx, p_disabled);
 }
 
-/// Godot supplies a one-way direction as of 4.7. The normal is still derived from the shape
-/// transform, so a direction that disagrees with it is ignored for now.
 void Box2DPhysicsServer2D::_body_set_shape_as_one_way_collision(const RID &p_body, int32_t p_shape_idx, bool p_enable, float p_margin, const Vector2 &p_direction) {
 	Box2DBody2D *body = body_owner.get_or_null(p_body);
 	ERR_FAIL_NULL(body);
-	return body->set_shape_one_way_collision(p_shape_idx, p_enable, p_margin);
+	ERR_FAIL_INDEX(p_shape_idx, body->get_shapes().size());
+	ERR_FAIL_COND(!p_direction.is_finite());
+	body->set_shape_one_way_collision(p_shape_idx, p_enable, p_margin);
+	egp_box2d_set_one_way_direction(&body->get_shapes()[p_shape_idx], p_direction);
 }
 
 void Box2DPhysicsServer2D::_body_remove_shape(const RID &p_body, int32_t p_shape_idx) {
@@ -1534,6 +1600,14 @@ PhysicsServer2D::JointType Box2DPhysicsServer2D::_joint_get_type(const RID &p_jo
 }
 
 void Box2DPhysicsServer2D::_free_rid(const RID &p_rid) {
+	if (queue_foreign_rid_free(this, p_rid)) {
+		return;
+	}
+	// Only the owner reaches this read; foreign finalizers never read this flag.
+	if (flushing_queries) {
+		queue_callback_rid_free(this, p_rid);
+		return;
+	}
 	if (shape_owner.owns(p_rid)) {
 		Box2DShape2D *shape = shape_owner.get_or_null(p_rid);
 		ERR_FAIL_NULL(shape);
@@ -1556,6 +1630,32 @@ void Box2DPhysicsServer2D::_free_rid(const RID &p_rid) {
 	} else if (space_owner.owns(p_rid)) {
 		Box2DSpace2D *space = space_owner.get_or_null(p_rid);
 		ERR_FAIL_NULL(space);
+		// Detach RID-owned objects while their space/world still exists. They may
+		// outlive a space freed from a callback and must not retain dangling links.
+		List<RID> rids;
+		joint_owner.get_owned_list(&rids);
+		for (const RID &rid : rids) {
+			Box2DJoint2D *joint = joint_owner.get_or_null(rid);
+			if (joint->get_space() == space) {
+				_joint_clear(rid);
+			}
+		}
+		rids.clear();
+		body_owner.get_owned_list(&rids);
+		for (const RID &rid : rids) {
+			Box2DBody2D *body = body_owner.get_or_null(rid);
+			if (body->get_space() == space) {
+				body->set_space(nullptr);
+			}
+		}
+		rids.clear();
+		area_owner.get_owned_list(&rids);
+		for (const RID &rid : rids) {
+			Box2DArea2D *area = area_owner.get_or_null(rid);
+			if (area->get_space() == space) {
+				area->set_space(nullptr);
+			}
+		}
 		Box2DArea2D *default_area = space->get_default_area();
 		if (default_area) {
 			_free_rid(default_area->get_rid());
@@ -1598,6 +1698,8 @@ void Box2DPhysicsServer2D::_init() {
 }
 
 void Box2DPhysicsServer2D::_step(float p_step) {
+	ERR_FAIL_COND(flushing_queries);
+	drain_pending_rid_frees(this);
 	// Exception joints cannot be created while a world is locked, so changes made since the last
 	// step land here, in time to take effect this step.
 	for (Box2DSpace2D *active_space : active_spaces) {
@@ -1626,6 +1728,8 @@ void Box2DPhysicsServer2D::_flush_pending_deletions() {
 }
 
 void Box2DPhysicsServer2D::_flush_queries() {
+	ERR_FAIL_COND(flushing_queries);
+	drain_pending_rid_frees(this);
 	if (!active) {
 		return;
 	}
@@ -1637,9 +1741,14 @@ void Box2DPhysicsServer2D::_flush_queries() {
 	}
 
 	flushing_queries = false;
+	// Never erase active_spaces or callback members while iterating them.
+	drain_pending_rid_frees(this);
+	_flush_pending_deletions();
 }
 
 void Box2DPhysicsServer2D::_finish() {
+	ERR_FAIL_COND(flushing_queries);
+	drain_pending_rid_frees(this);
 	_flush_pending_deletions();
 }
 

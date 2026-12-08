@@ -1,5 +1,7 @@
 # gde-box3d
 
+Supported EGP runtime: the matching Godot 4.8 Mono editor and .NET 11 SDK on Windows x64 or Linux x86_64, using Vulkan and Forward+. GDScript is removed; use C# or native C++. Headless CPU fixtures use the dummy rendering method and driver. See the [workspace addon build contract](../README.md#configure-and-build).
+
 High-performance 3D physics GDExtension for Godot 4.8+ powered by [Box3D](https://github.com/erincatto/box3d) (built on the `gde-box2d` architecture).
 
 Registers `"Box3D"` with `PhysicsServer3DManager` as a drop-in `PhysicsServer3D` backend for `RigidBody3D`, `StaticBody3D`, `AnimatableBody3D`, `CharacterBody3D`, `Area3D`, and 3D joints. Beyond the engine API it exposes the Box3D-native features on `Box3DPhysicsServer3D` and `Box3DDirectSpaceState3D`, the `Box3DNative`, `Box3DDynamicTree` and `Box3DReplayPlayer` classes, and the typed C# wrappers `Gde.Box3DPhysics`, `Gde.Box3DNative`, `Gde.Box3DDynamicTree` and `Gde.Box3DReplayPlayer`.
@@ -60,24 +62,30 @@ The layer is generated: `egp-tools\python\python\python.exe tools\gen_native_bin
 
 ## Building & Testing
 
+All compilation and headless CPU/import tests run on `dev-server`: Fedora WSL2 ext4 for Linux and native NTFS for Windows. From this PC, source `dev-env.sh` to dispatch xmake remotely. Physical Linux GPU checks use this PC; physical Windows GPU checks use `dev-laptop-win`, with the assigned guards and immutable matching artifacts. The examples below do not qualify an untested platform, mode or package.
+
 ```sh
-xmake f -p linux -a x86_64 -m debug --egp_editor=/absolute/verified/editor
-xmake build -j2 egp-addon-box3d
-xmake run -j2 egp-test-box3d-integration
-xmake run -j2 egp-test-box3d-native
+xmake f -p linux -a x86_64 -m debug --egp_graphics=vulkan --egp_editor=/absolute/verified/editor
+xmake build -j32 egp-addon-box3d
+xmake run egp-test-box3d-integration
+xmake run egp-test-box3d-native
 ```
 
-The two native targets cover the server-facing scenarios and b3n core. Select release explicitly and keep Windows qualification separate; no fresh compiler warning count is claimed by this guide change.
+The two native targets cover the server-facing scenarios and b3n core. Select release explicitly and keep Windows qualification separate; no fresh compiler warning count is claimed by this guide change. Direct `egp-test-box3d-native` runs now use the target binary directory as their working directory, so the relative `native_test_heightfield` dump stays in owned generated output. It is not a fixture input. The aggregate runner uses its own evidence directory. Assertions and the dump filename are unchanged; this cwd change was checked statically, not by a new native run.
 
-The live suite runs the real editor against the built addon. Copy `egp-project\addons\gde_box3d` and `gde_shared` into `egp-tools\_test-projects\box3d-check\addons`, run `dotnet build` there, then
+The live suite runs the qualified editor against a prepared isolated managed fixture. Copy
+`<install-prefix>/addons/gde_box3d` and `gde_shared` into that fixture, build its C# project with
+the matching .NET 11 SDK/runtime/feed, then run on the owning dev-server platform:
 
-```bat
-egp-engine\bin\godot.windows.editor.x86_64.mono.console.exe --headless --path egp-tools\_test-projects\box3d-check
+```sh
+/absolute/qualified/editor --headless --rendering-method dummy --rendering-driver dummy --path /absolute/isolated/box3d-check
 ```
+
+Use Forward+ and Vulkan for a separately scheduled visible editor/game check; the dummy fixture does not establish GPU acceptance.
 
 It steps a scene for 90 physics ticks and makes 90 checks: every shape resting on what it should, the 5 Godot joints and the 7 native joints beyond distance and wheel, backface collision, a transformed `CollisionShape3D`, area point gravity and damping, the queries and the mover, the space parameters, the `Box3DNative`, `Box3DDynamicTree` and `Box3DReplayPlayer` classes, and recording with replay. The exit code is 0 only when every check passes. Two warnings are expected in its output: the fork has no built-in 2D physics server, and the suite asks for an unsupported space parameter on purpose.
 
-Output is installed straight into `egp-project/addons/gde_box3d/` (`bin/gde_box3d.gdextension`, the DLLs, and `csharp/`). Set **Project Settings → Physics → 3D → Physics Engine** to `Box3D`.
+Output is staged under `<install-prefix>/addons/gde_box3d/` (`bin/gde_box3d.gdextension`, platform libraries, and `csharp/`); the default prefix is `.egp-data/build/xmake/<plat>/<arch>/<mode>/install/project`. Live-game installation is a separate integration step. Set **Project Settings → Physics → 3D → Physics Engine** to `Box3D`.
 
 ## Project Settings
 

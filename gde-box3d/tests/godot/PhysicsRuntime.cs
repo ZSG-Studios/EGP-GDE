@@ -1,3 +1,10 @@
+// Maintained opt-in fixture: project.godot -> physics_runtime.tscn -> PhysicsRuntime.
+// Stage this directory under an owned .egp-data/tests copy with the qualified
+// Box2D/Box3D addon payload and matching SDK11/editor. Build/import on dev-server;
+// run with --headless --rendering-method dummy --rendering-driver dummy --verbose.
+// Default: snapshot/RID regression; -- --softbody: unsupported-handle lifecycle.
+// -- --invalid-rid is a separate expected-diagnostic probe, never a clean pass gate.
+// Preserve native result markers and zero exit alongside strict lifecycle evidence.
 using Godot;
 using System;
 public partial class PhysicsRuntime : Node {

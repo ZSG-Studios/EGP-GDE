@@ -112,9 +112,20 @@ def bindings(args):
     inputs += profiles
     receipt = {"inputs": {str(p): digest(p) for p in inputs}, "precision": args.precision, "bits": "64", "shards": 128, "optional_classes": sorted(args.optional_class)}
     stamp = output / "bindings-receipt.json"
-    if stamp.is_file() and json.loads(stamp.read_text()).get("request") == receipt:
+    metadata = [output / "profile.json", output / "extension_api.json"]
+    if args.profile:
+        metadata.append(output / "profile-availability.json")
+    required = {str(p) for p in metadata}
+    required.update(str(output / "shards" / f"bindings_{index:03}.cpp") for index in range(128))
+    if stamp.is_file():
         saved = json.loads(stamp.read_text())
-        if all(Path(p).is_file() and digest(p) == h for p, h in saved.get("outputs", {}).items()):
+        tracked = saved.get("outputs")
+        # Old/incomplete receipts must regenerate: all downstream metadata and
+        # fixed shards are required, and an empty inventory is never a hit.
+        if (saved.get("request") == receipt and isinstance(tracked, dict) and tracked
+                and required.issubset(tracked)
+                and any(Path(p).is_relative_to(output / "gen") for p in tracked)
+                and all(Path(p).is_file() and digest(p) == h for p, h in tracked.items())):
             return
     sys.path.insert(0, str(cpp))
     from build_profile import generate_trimmed_api
@@ -151,7 +162,7 @@ def bindings(args):
     for index, files in enumerate(groups):
         content = "// Generated EGP-CPP compilation shard.\n" + "".join(f'#include "{p.as_posix()}"\n' for p in files)
         write_changed(output / "shards" / f"bindings_{index:03}.cpp", content)
-    outputs = [p for d in [output / "gen", output / "shards"] for p in d.rglob("*") if p.is_file()]
+    outputs = metadata + [p for d in [output / "gen", output / "shards"] for p in d.rglob("*") if p.is_file()]
     write_changed(stamp, json.dumps({"request": receipt, "api": str(api), "outputs": {str(p): digest(p) for p in outputs}}, indent=2))
 
 

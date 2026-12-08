@@ -122,12 +122,13 @@ void GpuiView::_on_host_window_changed() {
 }
 
 gde_gpui::HostRect GpuiView::_compute_client_px_rect() const {
-	Rect2 global_rect = get_global_rect();
-	Transform2D vp_xform;
+	Transform2D client_xform = get_global_transform_with_canvas();
 	if (Viewport *vp = get_viewport()) {
-		vp_xform = vp->get_screen_transform();
+		// The native child uses containing-window client coordinates. Include the
+		// canvas/layer transform before applying viewport stretch and embedding.
+		client_xform = vp->get_screen_transform() * client_xform;
 	}
-	Rect2 px_rect = vp_xform.xform(global_rect);
+	Rect2 px_rect = client_xform.xform(Rect2(Vector2(), get_size()));
 	gde_gpui::HostRect out;
 	out.x = static_cast<int>(std::lround(px_rect.position.x));
 	out.y = static_cast<int>(std::lround(px_rect.position.y));
@@ -186,6 +187,9 @@ Error GpuiView::open(const String &p_title) {
 	gde_gpui::HostError err = host_.open(title_cstr, native_handle, rect, visible);
 	if (err != gde_gpui::HostError::Ok) {
 		return host_error_to_godot(err);
+	}
+	if (!host_.is_open()) {
+		return ERR_CANT_CREATE;
 	}
 
 	set_process(true);

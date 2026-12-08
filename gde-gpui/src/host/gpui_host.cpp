@@ -11,6 +11,25 @@ using namespace gpui;
 
 namespace {
 
+static App *g_shared_app = nullptr;
+static unsigned g_app_users = 0;
+static bool g_shutdown_requested = false;
+static bool g_shutting_down = false;
+
+// App/window storage must outlive host operations that can invoke user adapters.
+// A callback entered by an external platform pump may only request teardown;
+// the next host operation/pump is the safe point that completes it.
+struct SharedAppScope {
+	bool drain;
+	explicit SharedAppScope(bool p_drain = true) : drain(p_drain) { ++g_app_users; }
+	~SharedAppScope() {
+		--g_app_users;
+		if (drain && g_app_users == 0 && g_shutdown_requested && !g_shutting_down) {
+			GpuiHostWindow::shutdown_shared_app();
+		}
+	}
+};
+
 // View entity hosted inside each GpuiHostWindow. Delegates rendering to the
 // attached GpuiViewAdapter when present, otherwise renders the built-in
 // Hello World view (Div + TextEl + ButtonEl with click counter).
@@ -28,15 +47,18 @@ struct AdapterViewEntity {
 	}
 
 	static El *Render(AdapterViewEntity *self, Ctx *cx) {
-		if (self && self->adapter) {
-			El *custom = self->adapter->Render(cx);
+		SharedAppScope callback(false);
+		const int clicks = self ? self->click_count : 0;
+		godot::GpuiViewAdapter *adapter = self ? self->adapter : nullptr;
+		if (adapter) {
+			El *custom = adapter->Render(cx);
 			if (custom) {
 				return custom;
 			}
 		}
 		const Theme &th = ThemeNow(cx->app);
-		Str label = (self && self->click_count > 0)
-				? StrDup(cx->a, fmt("Hello, World! (Clicked %d)", self->click_count))
+		Str label = clicks > 0
+				? StrDup(cx->a, fmt("Hello, World! (Clicked %d)", clicks))
 				: StrL("Hello, World!");
 		return Div(cx->a)
 				->FlexCol()
@@ -73,8 +95,6 @@ static float get_hwnd_dpi(HWND hwnd) {
 	return 96.f;
 }
 #endif
-
-static App *g_shared_app = nullptr;
 
 } // namespace
 
@@ -150,8 +170,25 @@ struct GpuiHostWindow::Impl {
 		last_dip_w = dip_w;
 		last_dip_h = dip_h;
 		if (adapter && dip_w > 0.f && dip_h > 0.f) {
+			SharedAppScope callback(false);
 			adapter->OnResize(dip_w, dip_h);
 		}
+	}
+
+	HostError finish_open(App *app, Window *opened, float dip_w, float dip_h, bool visible) {
+		SharedAppScope operation;
+		notify_resize_if_changed(dip_w, dip_h);
+		auto unchanged = [&] {
+			return !g_shutdown_requested && g_shared_app == app && win == opened && !opened->closed;
+		};
+		if (!unchanged()) {
+			return HostError::WindowCreateFailed;
+		}
+		AppInvalidate(opened);
+		if (visible) {
+			AppPump(app);
+		}
+		return unchanged() ? HostError::Ok : HostError::WindowCreateFailed;
 	}
 
 	static void on_any_window_closed(void *, Window *closed_win) {
@@ -183,6 +220,9 @@ struct GpuiHostWindow::Impl {
 GpuiHostWindow::Impl *GpuiHostWindow::Impl::live_head = nullptr;
 
 App *GpuiHostWindow::Impl::ensure_shared_app() {
+	if (g_shutdown_requested || g_shutting_down) {
+		return nullptr;
+	}
 	if (g_shared_app) {
 		return g_shared_app;
 	}
@@ -245,6 +285,7 @@ GpuiHostWindow::~GpuiHostWindow() {
 
 HostError GpuiHostWindow::open(const char *title_utf8, uint64_t native_parent_handle,
 		HostRect client_px_rect, bool visible) {
+	SharedAppScope operation;
 	if (!impl_) {
 		return HostError::InitFailed;
 	}
@@ -337,14 +378,8 @@ HostError GpuiHostWindow::open(const char *title_utf8, uint64_t native_parent_ha
 	impl_->last_visible = show_now;
 
 	float actual_dpi = get_hwnd_dpi(child_hwnd);
-	impl_->notify_resize_if_changed((float)px_w * 96.f / actual_dpi,
-			(float)px_h * 96.f / actual_dpi);
-
-	AppInvalidate(win);
-	if (show_now) {
-		AppPump(app);
-	}
-	return HostError::Ok;
+	return impl_->finish_open(app, win, (float)px_w * 96.f / actual_dpi,
+			(float)px_h * 96.f / actual_dpi, show_now);
 #else
 	// Linux (X11 XReparentWindow) and macOS (NSView subview embedding) seams
 	// remain unimplemented/unverified on this Windows host.
@@ -357,6 +392,7 @@ HostError GpuiHostWindow::open(const char *title_utf8, uint64_t native_parent_ha
 }
 
 void GpuiHostWindow::close() {
+	SharedAppScope operation;
 	if (!impl_) {
 		return;
 	}
@@ -378,6 +414,9 @@ void GpuiHostWindow::close() {
 }
 
 bool GpuiHostWindow::is_open() const {
+	if (g_shutdown_requested || g_shutting_down) {
+		return false;
+	}
 	if (!impl_ || !impl_->win) {
 		return false;
 	}
@@ -393,6 +432,7 @@ bool GpuiHostWindow::is_open() const {
 }
 
 void GpuiHostWindow::set_adapter(godot::GpuiViewAdapter *adapter) {
+	SharedAppScope operation;
 	if (!impl_) {
 		return;
 	}
@@ -403,6 +443,7 @@ void GpuiHostWindow::set_adapter(godot::GpuiViewAdapter *adapter) {
 		}
 	}
 	if (adapter && impl_->last_dip_w > 0.f && impl_->last_dip_h > 0.f) {
+		SharedAppScope callback(false);
 		adapter->OnResize(impl_->last_dip_w, impl_->last_dip_h);
 	}
 	if (is_open()) {
@@ -415,6 +456,7 @@ godot::GpuiViewAdapter *GpuiHostWindow::get_adapter() const {
 }
 
 void GpuiHostWindow::notify() {
+	SharedAppScope operation;
 	if (!is_open() || !g_shared_app) {
 		return;
 	}
@@ -426,6 +468,7 @@ void GpuiHostWindow::notify() {
 }
 
 void GpuiHostWindow::set_bounds(HostRect client_px_rect, bool visible) {
+	SharedAppScope operation;
 	if (!is_open()) {
 		return;
 	}
@@ -471,11 +514,13 @@ void GpuiHostWindow::set_bounds(HostRect client_px_rect, bool visible) {
 	bool became_visible = !impl_->last_visible;
 	impl_->last_visible = true;
 
+	App *app = g_shared_app;
+	Window *resized = impl_->win;
 	float dpi = get_hwnd_dpi(hwnd);
 	impl_->notify_resize_if_changed((float)px_w * 96.f / dpi,
 			(float)px_h * 96.f / dpi);
-	if (became_visible) {
-		AppInvalidate(impl_->win);
+	if (became_visible && !g_shutdown_requested && g_shared_app == app && impl_->win == resized && is_open()) {
+		AppInvalidate(resized);
 	}
 #else
 	(void)client_px_rect;
@@ -516,6 +561,7 @@ gpui::App *GpuiHostWindow::shared_app() {
 }
 
 bool GpuiHostWindow::pump() {
+	SharedAppScope operation;
 	if (!g_shared_app) {
 		return false;
 	}
@@ -523,15 +569,22 @@ bool GpuiHostWindow::pump() {
 }
 
 void GpuiHostWindow::shutdown_shared_app() {
-	if (!g_shared_app) {
+	if (!g_shared_app || g_shutting_down) {
 		return;
 	}
+	g_shutdown_requested = true;
+	if (g_app_users != 0) {
+		return;
+	}
+	g_shutting_down = true;
 	App *app = g_shared_app;
+	g_shared_app = nullptr;
 	Impl::close_all_live(app);
 	AppQuitAll(app);
 	AppPump(app);
-	g_shared_app = nullptr;
 	AppFree(app);
+	g_shutdown_requested = false;
+	g_shutting_down = false;
 }
 
 } // namespace gde_gpui
