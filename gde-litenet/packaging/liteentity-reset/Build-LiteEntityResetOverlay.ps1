@@ -8,8 +8,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $pin = '81d047aaa7c379983564cec9d07d435b54fb282b'
-$sdk = '11.0.100'
-$referencePack = '11.0.0'
+$sdk = '11.0.101'
+$referencePack = '11.0.1'
 $patch = Join-Path $PSScriptRoot 'liteentity-reset.patch'
 
 function Assert-Hash([string]$Path, [string]$Expected) {

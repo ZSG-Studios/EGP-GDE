@@ -38,7 +38,7 @@ class PrebuiltTests(unittest.TestCase):
         for name in ("gde-csgen.dll", "gde-csgen", "gde-csgen.pdb"):
             (self.generator.parent / name).write_bytes(b"qualified-" + name.encode())
         self.generator.with_suffix(".deps.json").write_text(json.dumps({"targets": {"net11": {"gde-csgen/1": {"runtime": {"gde-csgen.dll": {}}}}}}))
-        self.generator.with_suffix(".runtimeconfig.json").write_text(json.dumps({"runtimeOptions": {"tfm": "net11.0", "rollForward": "LatestPatch", "framework": {"name": "Microsoft.NETCore.App", "version": "11.0.0"}}}))
+        self.generator.with_suffix(".runtimeconfig.json").write_text(json.dumps({"runtimeOptions": {"tfm": "net11.0", "rollForward": "LatestPatch", "framework": {"name": "Microsoft.NETCore.App", "version": "11.0.1"}}}))
         self.document = {"schema": "egp-bindings-prebuilt-inputs-1", "mode": "release", "platform": "linux", "arch": "x86_64", "precision": "single",
                          "prefix": str(self.prefix), "editor": self.row(self.editor), "editor_runtime": runtime,
                          "core_api": self.row(self.api), "editor_api_receipt": self.row(self.api_receipt),
@@ -132,7 +132,7 @@ class PrebuiltTests(unittest.TestCase):
             self.validate()
 
     def test_csgen_rejects_old_or_future_runtime_major(self):
-        for version in ("10.0.0", "12.0.0", "1.0.0", "", "11.invalid", "11.0.0-preview.1", "11.0.1", "11.1.0"):
+        for version in ("10.0.0", "12.0.0", "1.0.0", "", "11.invalid", "11.0.1-preview.1", "11.0.0", "11.0.2", "11.1.0"):
             with self.subTest(version=version):
                 runtime = self.generator.with_suffix(".runtimeconfig.json")
                 runtime.write_text(json.dumps({"runtimeOptions": {"framework": {"name": "Microsoft.NETCore.App", "version": version}}}))
@@ -145,7 +145,7 @@ class PrebuiltTests(unittest.TestCase):
         for policy in ("Major", "LatestMajor", "major", "latestmajor", "Minor", "LatestMinor", "Disable", None):
             with self.subTest(policy=policy):
                 runtime = self.generator.with_suffix(".runtimeconfig.json")
-                runtime.write_text(json.dumps({"runtimeOptions": {"tfm": "net11.0", "rollForward": policy, "framework": {"name": "Microsoft.NETCore.App", "version": "11.0.0"}}}))
+                runtime.write_text(json.dumps({"runtimeOptions": {"tfm": "net11.0", "rollForward": policy, "framework": {"name": "Microsoft.NETCore.App", "version": "11.0.1"}}}))
                 self.document["csgen"]["files"] = [self.row(Path(row["path"])) for row in self.document["csgen"]["files"]]
                 self.seal()
                 with self.assertRaisesRegex(ValueError, "LatestPatch"):
@@ -153,7 +153,7 @@ class PrebuiltTests(unittest.TestCase):
 
     def test_csgen_rejects_wrong_runtime_tfm(self):
         runtime = self.generator.with_suffix(".runtimeconfig.json")
-        runtime.write_text(json.dumps({"runtimeOptions": {"tfm": "net10.0", "rollForward": "LatestPatch", "framework": {"name": "Microsoft.NETCore.App", "version": "11.0.0"}}}))
+        runtime.write_text(json.dumps({"runtimeOptions": {"tfm": "net10.0", "rollForward": "LatestPatch", "framework": {"name": "Microsoft.NETCore.App", "version": "11.0.1"}}}))
         self.document["csgen"]["files"] = [self.row(Path(row["path"])) for row in self.document["csgen"]["files"]]
         self.seal()
         with self.assertRaisesRegex(ValueError, "net11.0"):

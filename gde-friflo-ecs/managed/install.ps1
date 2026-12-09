@@ -31,7 +31,7 @@ $upstreamOutput = Join-Path $run 'upstream'
 $adapterOutput = Join-Path $run 'adapter'
 $dotnet = Get-Command dotnet -CommandType Application | Select-Object -First 1
 $sdkVersion = & $dotnet.Source --version
-if ($LASTEXITCODE -ne 0 -or $sdkVersion -cne '11.0.100') { throw 'The Friflo installer requires the qualified .NET 11 SDK.' }
+if ($LASTEXITCODE -ne 0 -or $sdkVersion -cne '11.0.101') { throw 'The Friflo installer requires the qualified .NET 11 SDK.' }
 $restore = @()
 if (!$env:NUGET_PACKAGES) {
     $packageCache = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../.egp-data/build/managed/gde-friflo-ecs/packages'))

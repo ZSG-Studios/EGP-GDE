@@ -1,6 +1,6 @@
 # GDE native xmake graph
 
-Use the matching EGP 4.8 Mono/.NET 11 cohort (private SDK 11.0.100/runtime 11.0.0, net11.0) on Windows x64 or Linux x86_64. Visible editor/game runs select `--rendering-method forward_plus --rendering-driver vulkan`; headless CPU fixtures select `--headless --rendering-method dummy --rendering-driver dummy`. GDScript and macOS/Metal are outside the supported runtime contract.
+Use the matching EGP 4.8 Mono/.NET 11 cohort (private SDK 11.0.101/runtime 11.0.1, net11.0) on Windows x64 or Linux x86_64. Visible editor/game runs select `--rendering-method forward_plus --rendering-driver vulkan`; headless CPU fixtures select `--headless --rendering-method dummy --rendering-driver dummy`. GDScript and macOS/Metal are outside the supported runtime contract.
 
 The workspace root includes `egp-gde/xmake.lua`. Each first-party module owns a small `xmake.lua`; common EGP-CPP generation, native compilation, documentation generation and scratch installation are in this directory. These targets do not invoke first-party CMake or SCons. Vendor targets are supplied by the dependency lane and retain their own native build systems in disposable copies.
 

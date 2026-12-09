@@ -113,7 +113,7 @@ def validate(manifest, expected_sha256, *, mode, platform, arch, precision, pref
         raise ValueError("csgen dependency declaration lacks targets")
     runtime_options = _json(entry.with_suffix(".runtimeconfig.json")).get("runtimeOptions", {})
     framework = runtime_options.get("framework", {})
-    if framework.get("name") != "Microsoft.NETCore.App" or framework.get("version") != "11.0.0":
+    if framework.get("name") != "Microsoft.NETCore.App" or framework.get("version") != "11.0.1":
         raise ValueError("csgen requires a declared .NET11 framework")
     if runtime_options.get("rollForward") != "LatestPatch" or runtime_options.get("tfm") != "net11.0":
         raise ValueError("csgen requires net11.0 and exact .NET11 LatestPatch runtime policy")

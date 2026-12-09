@@ -40,7 +40,7 @@ matching privately qualified Godot 4.8 SDK11/editor packages in an isolated feed
 and output namespace. Existing net10 artifacts and package caches retain their
 original identities; the unchanged package ID/version does not authorize
 overwriting an old feed. Prebuilt bindings requires a declared stable
-Microsoft.NETCore.App 11.0.0 runtime, net11.0 and explicit LatestPatch policy
+Microsoft.NETCore.App 11.0.1 runtime, net11.0 and explicit LatestPatch policy
 for csgen. Other versions/policies and prereleases are rejected.
 The generator project lives in integration-owned egp-tools/gde-csgen; its
 migration and SDK output are dependencies, not GDE-owned source.
@@ -55,7 +55,7 @@ No analyzer suppression is added.
 
 Friflo's owned installer selects net11 output from pristine pinned upstream and
 builds the net11 adapter. The optional LiteEntity reset-overlay recipe selects
-net11 in a disposable source copy under exact SDK11.0.100 and its11.0.0 reference
+net11 in a disposable source copy under exact SDK11.0.101 and its11.0.1 reference
 pack; old net8 reference-package hashes are neither reused nor invented.
 Reviewed vendor source/patch/package pins remain; the actual reference assembly
 hash enters its receipt. Default published-package packaging stays separate.
