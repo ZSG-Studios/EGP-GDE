@@ -18,7 +18,10 @@ public partial class TestDuckDB : Node
         }
 
         Run("in-memory values and errors", InMemory);
-        Run("file persistence and ownership", Persistence);
+        Run("file persistence and ownership", () => Persistence());
+        // Explicit source-mode coverage only: a packed res:// root is not writable.
+        if (System.Environment.GetEnvironmentVariable("EGP_DUCKDB_TEST_UNPACKED_RES") == "1")
+            Run("unpacked res:// persistence and ownership", () => Persistence(unpackedResource: true));
         Run("two-connection transactions", Transactions);
         Finish();
     }
@@ -85,18 +88,30 @@ public partial class TestDuckDB : Node
         Check("querying a disposed wrapper raises ObjectDisposedException", disposed);
     }
 
-    private void Persistence()
+    private void Persistence(bool unpackedResource = false)
     {
-        string resource = $"res://duckdb-persistence-{Guid.NewGuid():N}.duckdb";
+        string userRoot = $"user://duckdb-persistence-{Guid.NewGuid():N}/";
+        string directory = ProjectSettings.GlobalizePath(userRoot);
+        string invalidDirectory = Path.Combine(directory, "existing-directory-not-a-database");
+        string resource = unpackedResource
+            ? $"res://duckdb-persistence-{Guid.NewGuid():N}.duckdb"
+            : userRoot + "persistent.duckdb";
         string absolute = ProjectSettings.GlobalizePath(resource);
+        if (!Path.IsPathFullyQualified(directory) || !Path.IsPathFullyQualified(absolute))
+            throw new InvalidOperationException("DuckDB persistence requires fully qualified writable filesystem paths");
+        if (unpackedResource && !File.Exists(Path.Combine(ProjectSettings.GlobalizePath("res://"), "project.godot")))
+            throw new InvalidOperationException("Explicit res:// coverage requires an unpacked source project");
+        Directory.CreateDirectory(directory);
         try
         {
+            Directory.CreateDirectory(invalidDirectory);
             DuckDBResult saved;
             using (var db = new DuckDBDatabase())
             {
                 Check("an invalid filesystem path fails with an explicit error",
-                    !db.Open(ProjectSettings.GlobalizePath("res://")) && !db.IsOpen && db.LastError.Length > 0);
-                Require(db.Open(resource), $"opens a database file through a res:// path ({db.LastError})");
+                    !db.Open(invalidDirectory) && !db.IsOpen && db.LastError.Length > 0);
+                string scheme = unpackedResource ? "res:// (unpacked)" : "user://";
+                Require(db.Open(resource), $"opens a database file through a {scheme} path ({db.LastError})");
                 Require(db.BeginTransaction(), $"starts a persistent transaction ({db.LastError})");
                 Success(db.Execute("CREATE TABLE durable_fixture (id BIGINT PRIMARY KEY, value VARCHAR)"), "creates a durable table");
                 Success(db.Execute("INSERT INTO durable_fixture VALUES (?, ?)", 7, "persistent"), "inserts durable data");
@@ -124,12 +139,18 @@ public partial class TestDuckDB : Node
         {
             File.Delete(absolute + ".wal");
             File.Delete(absolute);
+            if (Directory.Exists(invalidDirectory)) Directory.Delete(invalidDirectory);
+            Directory.Delete(directory);
         }
     }
 
     private void Transactions()
     {
-        string absolute = ProjectSettings.GlobalizePath($"res://duckdb-conflict-{Guid.NewGuid():N}.duckdb");
+        string directory = ProjectSettings.GlobalizePath($"user://duckdb-conflict-{Guid.NewGuid():N}/");
+        if (!Path.IsPathFullyQualified(directory))
+            throw new InvalidOperationException("DuckDB transactions require a fully qualified writable filesystem path");
+        string absolute = Path.Combine(directory, "conflict.duckdb");
+        Directory.CreateDirectory(directory);
         try
         {
             using var writer = new DuckDBDatabase();
@@ -162,6 +183,7 @@ public partial class TestDuckDB : Node
         {
             File.Delete(absolute + ".wal");
             File.Delete(absolute);
+            Directory.Delete(directory);
         }
     }
 

@@ -18,7 +18,7 @@ The standalone `src/GodotLiteNet.csproj` remains available as a project referenc
 
 ### Opt in to the LiteEntitySystem reset fix
 
-The reset fix removes destroyed entities from the client and server lookup tables when a session restarts before replica cleanup. Build the reviewed overlay from the pinned LiteEntitySystem 1.3.0 checkout using PowerShell 7.2+, Git, .NET SDK 10.0.403, and the local NuGet archive cache. From the workspace root, with the normal Windows build prerequisites loaded, use a fresh output directory and an isolated Godot project.
+The reset fix removes destroyed entities from the client and server lookup tables when a session restarts before replica cleanup. Build the reviewed overlay from the pinned LiteEntitySystem 1.3.0 checkout using PowerShell 7.2+, Git, .NET SDK 11.0.100 (including its 11.0.0 reference pack), and the local NuGet archive cache. From the workspace root, with the normal Windows build prerequisites loaded, use a fresh output directory and an isolated Godot project.
 
 The historical CMake reset-overlay selector is retired. The authored reset patch and overlay builder are retained as source algorithms and recovery inputs. Default xmake managed packaging uses the pinned published package. A custom reset DLL override is not implemented in the current portable managed xmake lane; do not claim that passing an old CMake variable selects it.
 

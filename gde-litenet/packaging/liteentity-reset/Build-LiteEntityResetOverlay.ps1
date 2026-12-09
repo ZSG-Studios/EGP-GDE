@@ -8,8 +8,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $pin = '81d047aaa7c379983564cec9d07d435b54fb282b'
-$sdk = '10.0.403'
-$referencePack = '8.0.33'
+$sdk = '11.0.100'
+$referencePack = '11.0.0'
 $patch = Join-Path $PSScriptRoot 'liteentity-reset.patch'
 
 function Assert-Hash([string]$Path, [string]$Expected) {
@@ -58,9 +58,6 @@ $feed = (New-Item -ItemType Directory -Path "$out/feed").FullName
 $inputs = [ordered]@{
     'k4os.compression.lz4/1.3.8/k4os.compression.lz4.1.3.8.nupkg' = '3A64F72703B8AA99190CBED7AA216A642CB1C928FAE2CF6DFA65DC3754FE2320'
     'litenetlib/2.0.1/litenetlib.2.0.1.nupkg' = '62E4EDCE362A6F1A7D37AB5F55C9DB4FD627868EF34FACE831E207280246A8B5'
-    "microsoft.aspnetcore.app.ref/$referencePack/microsoft.aspnetcore.app.ref.$referencePack.nupkg" = '782E0D0A4294100D8069195F8B8E3B52B1ACB452B2F39CF1DE3D7B34C4DD707C'
-    "microsoft.netcore.app.ref/$referencePack/microsoft.netcore.app.ref.$referencePack.nupkg" = '154D7E2AD85D731061A153F6DC0B14A1F3D05DE0790547571F6ABF3C556E642E'
-    "microsoft.windowsdesktop.app.ref/$referencePack/microsoft.windowsdesktop.app.ref.$referencePack.nupkg" = '71CD0596F09209BF15551074078D95D4562AE86AD8A63587F4F1EC07353D3881'
 }
 foreach ($name in $inputs.Keys) {
     $archivePath = Join-Path $PackageCache $name
@@ -74,13 +71,18 @@ $config = Join-Path $out 'NuGet.Config'
 @{ sdk = @{ version = $sdk; rollForward = 'disable' } } | ConvertTo-Json -Compress |
     Set-Content -LiteralPath "$out/global.json" -Encoding utf8
 $project = Join-Path $projectRoot 'LiteEntitySystem.csproj'
-$properties = @('-p:TargetFrameworks=net8.0', "-p:RuntimeFrameworkVersion=$referencePack",
+$properties = @('-p:TargetFrameworks=net11.0', "-p:RuntimeFrameworkVersion=$referencePack",
     '-p:TargetLatestRuntimePatch=true', '-p:GeneratePackageOnBuild=false', '-p:NuGetAudit=false',
     '-p:ImportDirectoryBuildProps=false', '-p:ImportDirectoryBuildTargets=false',
     '-p:ImportDirectoryPackagesProps=false', '-p:Deterministic=true', "-p:PathMap=$source=/_/LiteEntitySystem")
 
 Push-Location -LiteralPath $out
 try {
+    $actualSdk = & dotnet --version
+    if ($LASTEXITCODE -ne 0 -or $actualSdk -cne $sdk) { throw "Expected the qualified .NET SDK $sdk." }
+    $dotnetRoot = Split-Path -Parent (Get-Command dotnet -CommandType Application | Select-Object -First 1).Source
+    $referenceAssembly = Join-Path $dotnetRoot "packs/Microsoft.NETCore.App.Ref/$referencePack/ref/net11.0/System.Runtime.dll"
+    if (!(Test-Path -LiteralPath $referenceAssembly -PathType Leaf)) { throw "Missing SDK11 reference pack $referencePack." }
     $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
     $env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = 'true'
     Invoke-Checked dotnet (@('restore', $project, '--configfile', $config,
@@ -91,7 +93,7 @@ try {
     Pop-Location
 }
 
-$dll = Join-Path $projectRoot 'bin/Release/net8.0/LiteEntitySystem.dll'
+$dll = Join-Path $projectRoot 'bin/Release/net11.0/LiteEntitySystem.dll'
 $identity = [Reflection.AssemblyName]::GetAssemblyName($dll).FullName
 if ($identity -ne 'LiteEntitySystem, Version=1.3.0.0, Culture=neutral, PublicKeyToken=null') {
     throw "Unexpected assembly identity $identity"
@@ -102,6 +104,8 @@ Copy-Item -LiteralPath $dll -Destination $replacement
 [ordered]@{
     pin = $pin
     sdk = $sdk
+    framework = 'net11.0'
+    referenceAssemblySha256 = (Get-FileHash -LiteralPath $referenceAssembly -Algorithm SHA256).Hash
     assembly = $identity
     sha256 = (Get-FileHash -LiteralPath $replacement).Hash
     overlay = 'addons/gde_litenet/managed/LiteEntitySystem.dll'

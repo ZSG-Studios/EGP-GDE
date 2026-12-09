@@ -30,14 +30,16 @@ $run = Join-Path $artifacts ([Guid]::NewGuid().ToString('N'))
 $upstreamOutput = Join-Path $run 'upstream'
 $adapterOutput = Join-Path $run 'adapter'
 $dotnet = Get-Command dotnet -CommandType Application | Select-Object -First 1
+$sdkVersion = & $dotnet.Source --version
+if ($LASTEXITCODE -ne 0 -or $sdkVersion -cne '11.0.100') { throw 'The Friflo installer requires the qualified .NET 11 SDK.' }
 $restore = @()
 if (!$env:NUGET_PACKAGES) {
     $packageCache = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../.egp-data/build/managed/gde-friflo-ecs/packages'))
     $restore = @("-p:RestorePackagesPath=$packageCache")
 }
 
-& $dotnet.Source publish (Join-Path $upstream 'src/ECS/Friflo.Engine.ECS.csproj') -c $Configuration -f net10.0 `
-    -p:TargetFrameworks=net10.0 -p:ContinuousIntegrationBuild=true `
+& $dotnet.Source publish (Join-Path $upstream 'src/ECS/Friflo.Engine.ECS.csproj') -c $Configuration -f net11.0 `
+    -p:TargetFrameworks=net11.0 -p:ContinuousIntegrationBuild=true `
     --artifacts-path (Join-Path $run 'msbuild-upstream') -o $upstreamOutput --nologo @restore
 if ($LASTEXITCODE -ne 0) { throw 'Friflo.Engine.ECS publish failed.' }
 
@@ -59,7 +61,7 @@ $metadata = [ordered]@{
     version = 1
     upstream = $url
     revision = $revision
-    framework = 'net10.0'
+    framework = 'net11.0'
     configuration = $Configuration
     assemblies = @($assemblies | ForEach-Object {
         [ordered]@{
