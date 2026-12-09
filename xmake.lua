@@ -22,7 +22,7 @@ target_end()
 target("egp-addons-all")
     set_kind("phony")
     set_default(false)
-    add_deps("egp-base", "egp-addon-glaze", "egp-addon-fastnoise2", "egp-addon-gpui", "egp-addon-duckdb")
+    add_deps("egp-base", "egp-addon-glaze", "egp-addon-fastnoise2")
 target_end()
 
 -- Wrapper regeneration depends on the compiled native addon set, and hashes the

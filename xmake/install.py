@@ -20,8 +20,6 @@ def main():
     args.arch = {"x64": "x86_64"}.get(args.arch, args.arch)
     if args.platform not in ("linux", "windows"):
         raise ValueError(f"Unsupported addon install platform: {args.platform}; supported platforms are linux and windows")
-    if args.module == "duckdb" and (args.platform != "windows" or args.arch != "x86_64" or args.precision != "single"):
-        raise ValueError("DuckDB requires Windows x64, single precision, standard threaded EGP")
     root = Path(args.root).resolve()
     data = data_root(root, args.data_root)
     prefix = Path(args.prefix).resolve()
@@ -55,13 +53,6 @@ def main():
         dest = addon / "bin" / platform
         dest.mkdir(parents=True, exist_ok=True)
         shutil.copy2(lib, dest / lib.name)
-        if args.module == "duckdb":
-            if not args.vendor_prefix:
-                raise ValueError("DuckDB requires the verified vendor SDK prefix for runtime staging")
-            vendor = Path(args.vendor_prefix).resolve()
-            if not vendor.is_relative_to(data):
-                raise ValueError("DuckDB vendor SDK must remain isolated")
-            shutil.copy2(vendor / "bin/duckdb.dll", dest / "duckdb.dll")
         entry = "limboai_init" if args.module == "limboai" else "gde_" + name + "_init"
         feature = "release" if args.mode == "release" else "debug"
         precision = ".double" if args.precision == "double" else ""
@@ -76,8 +67,6 @@ def main():
         libraries[f"{platform}.{feature}{precision}.{args.arch}"] = f'"res://addons/gde_{name}/bin/{platform}/{lib.name}"'
         manifest = f'[configuration]\nentry_symbol = "{entry}"\ncompatibility_minimum = "4.8"\nreloadable = true\n\n[libraries]\n'
         manifest += "".join(f"{key} = {value}\n" for key, value in sorted(libraries.items()))
-        if args.module == "duckdb":
-            manifest += '\n[dependencies]\nwindows.x86_64 = { "res://addons/gde_duckdb/bin/windows/duckdb.dll": "" }\n'
         manifest_path.write_text(manifest)
     for source, dest in [(folder / "csharp", addon / "csharp")]:
         if source.is_dir():

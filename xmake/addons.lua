@@ -127,7 +127,7 @@ function egp_gde_addon(module, vendor, language)
                 local adapter = import("adapter", {rootdir = path.join(root, "egp-tools/xmake/dependencies")})
                 -- Missing optional vendor inputs fail when explicitly built, not
                 -- while loading the default workspace help target.
-                if vendor ~= "fastnoise2" and vendor ~= "duckdb" then
+                if vendor ~= "fastnoise2" then
                     local options = adapter.options(target)
                     options.data_root = data_root
                     local layout = adapter.attach(target, vendor, options)
@@ -135,10 +135,7 @@ function egp_gde_addon(module, vendor, language)
                 end
             end)
         end
-        if module == "gpui" or module == "duckdb" then
-            -- Host seams are compiled once in egp-gpui-core with private flags.
-            add_files(path.join(folder, "src/*.cpp"))
-        elseif module ~= "limboai" then
+        if module ~= "limboai" then
             add_files(path.join(folder, "src/**.cpp"))
         end
         add_includedirs(path.join(folder, "src"))
@@ -170,11 +167,6 @@ function egp_gde_addon(module, vendor, language)
             add_files(path.join(generated, "docs", module .. ".cpp"), {always_added = true})
         end
         before_build(function (target)
-            if module == "duckdb" then
-                local arch = target:arch() == "x64" and "x86_64" or target:arch()
-                assert(target:is_plat("windows") and arch == "x86_64", "DuckDB addon requires the pinned Windows x64 SDK; Linux unsupported")
-                assert(get_config("egp_precision") ~= "double", "DuckDB requires single precision and the standard threaded EGP-CPP build")
-            end
             local py = get_config("egp_python") or (is_host("windows") and "python" or "python3")
             local out = path.join(data_root, "build/xmake", target:plat(), target:arch(), (get_config("mode") or "debug"), "gde/generated")
             if #docs > 0 and (get_config("mode") or "debug") ~= "release" then
@@ -183,7 +175,7 @@ function egp_gde_addon(module, vendor, language)
             if module == "limboai" then
                 os.execv(py, {path.join(root, "egp-gde/xmake/version.py"), "--root", root, "--data-root", data_root, "--source", path.join(folder, "limboai"), "--output", path.join(out, "limboai")})
             end
-            if vendor == "fastnoise2" or vendor == "duckdb" then
+            if vendor == "fastnoise2" then
                 target:data_set("egp.workspace.root", root)
                 local adapter = import("adapter", {rootdir = path.join(root, "egp-tools/xmake/dependencies")})
                 local options = adapter.options(target)
@@ -204,13 +196,6 @@ function egp_gde_addon(module, vendor, language)
                  "--library", target:targetfile(), "--platform", target:plat(), "--arch", target:arch(),
                  "--mode", (get_config("mode") or "debug"), "--precision", get_config("egp_precision") or "single",
                  "--prefix", layout.install_prefix(root, target:plat(), target:arch(), get_config("mode") or "debug", get_config("egp_install_prefix"), get_config("egp_generated_root"))}
-            if module == "duckdb" then
-                table.insert(argv, "--vendor-prefix"); table.insert(argv, target:data("egp.gde.vendor.prefix"))
-            elseif module == "gpui" then
-                local adapter = import("adapter", {rootdir=path.join(root, "egp-tools/xmake/dependencies")})
-                local vendor = adapter.plan("gpui", adapter.options(target))
-                table.insert(argv, "--vendor-prefix"); table.insert(argv, vendor.prefix)
-            end
             os.execv(get_config("egp_python") or (is_host("windows") and "python" or "python3"), argv)
         end)
     target_end()

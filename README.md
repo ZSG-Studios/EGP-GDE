@@ -11,7 +11,7 @@ EGP-GDE holds the first-party addons of [EnhancedGodotProject](https://github.co
 | Profile | Addons |
 | --- | --- |
 | Required base (`egp-base`) | Box2D and Box3D physics servers, LimboAI, Opus, LiteNet (LiteNetLib/LiteEntitySystem), Friflo ECS, the Friflo-LiteNet bridge, BoxLN rollback |
-| Optional (`egp-addons-all`) | Glaze (JSON/JSONB/BEVE), FastNoise2, GPUI, DuckDB (Windows x64 only) |
+| Optional (`egp-addons-all`) | Glaze (JSON/JSONB/BEVE), FastNoise2 |
 
 C# wrappers for the installed addon set are generated into `Gde.Generated`. Native addons use the pinned EGP-CPP bindings generated from the matching engine API. Prebuilt addon packages are not part of 0.1; build them with the targets below.
 
@@ -29,7 +29,7 @@ xmake build -j32 egp-addon-bindings
 
 On Windows use the same targets from the x64 compiler/SDK environment with `-p windows -a x64`. Linux and Windows require their own qualification; macOS is unsupported. Without an explicit editor/API override, generators depend on the matching `egp-editor` bundle. An override is an engineering input; verify its exact native/API/SDK provenance. Never point migration output at a live game or DWP payload.
 
-`egp-base-native` builds six required native addons and stages BoxLN source. `egp-base` adds the three managed libraries, retaining pristine Friflo and package checks. `egp-addons-all` includes Glaze, FastNoise2, GPUI and DuckDB and fails on unsupported/missing prerequisites; DuckDB is currently Windows x64 only. Build individual `egp-addon-<name>` targets for modular selection. No dependency acquisition or upgrades occur implicitly.
+`egp-base-native` builds six required native addons and stages BoxLN source. `egp-base` adds the three managed libraries, retaining pristine Friflo and package checks. `egp-addons-all` includes Glaze and FastNoise2 and fails on unsupported/missing prerequisites. Build individual `egp-addon-<name>` targets for modular selection. No dependency acquisition or upgrades occur implicitly.
 
 Visible editor/game runs select `--rendering-method forward_plus --rendering-driver vulkan` on both supported platforms. Windows builds and CPU/import/network checks run on the assigned build server; a GPU-only host consumes qualified artifacts. Use `--headless --rendering-method dummy --rendering-driver dummy` for isolated CPU fixtures.
 
@@ -97,11 +97,9 @@ gde-<name>/
 | `gde-glaze` | Glaze (JSON) | C++ GDExtension |
 | `gde-fastnoise2` | FastNoise2 | C++ GDExtension |
 | `gde-opus` | libopus | C++ GDExtension |
-| `gde-gpui` | gpui-kit-cpp | C++ GDExtension |
 | `gde-limboai` | LimboAI v1.8.1 | C++ GDExtension |
 | `gde-box2d` | Box2D v3.2.0 (godot-box2d) | C++ GDExtension, 2D physics server, with snapshot and restore for rollback |
 | `gde-box3d` | Box3D (on a godot-box2d base) | C++ GDExtension, 3D physics server, with the Box3D-native API behind `Box3DNative` |
-| `gde-duckdb` | DuckDB C API | Optional C++ GDExtension for Windows x64 MSVC |
 | `gde-litenet` | LiteNetLib and LiteEntitySystem | Native extension and managed assemblies |
 | `gde-friflo-ecs` | Friflo.Engine.ECS | Native Godot host and managed assemblies |
 | `gde-friflo-ln-compat` | Friflo ECS entity replication over LiteNet | Managed bridge |
@@ -115,6 +113,6 @@ xmake build -j32 egp-native-tests
 xmake build -j32 egp-cpp-tests
 ```
 
-Native fixture aggregation is socket-free; CPP tests compile/link the extension only and do not execute the unsupported GDScript suite. Optional targets `egp-fastnoise2-check`, `egp-gpui-check`, `egp-gpui-quickjs-check` and `egp-duckdb-check` retain their actual platform gates. Scene/game/GPU/network tests are separate scheduled acceptance and must use isolated payloads. Windows editor import remains gated because debugger/IDE initialization can open listeners.
+Native fixture aggregation is socket-free; CPP tests compile/link the extension only and do not execute the unsupported GDScript suite. The optional target `egp-fastnoise2-check` retains its actual platform gate. Scene/game/GPU/network tests are separate scheduled acceptance and must use isolated payloads. Windows editor import remains gated because debugger/IDE initialization can open listeners.
 
 See [xmake details](xmake/README.md) for target/receipt contracts and qualified consumer usage. Platform/source provenance and current acceptance evidence are recorded locally; documentation changes do not establish Debug/Release compilation, runtime or clean published-build acceptance.

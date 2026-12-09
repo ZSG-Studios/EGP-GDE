@@ -13,7 +13,7 @@ In the assigned Fedora workspace on `dev-server`, use `xmake f -p linux -a x86_6
 Targets:
 
 - `egp-cpp-generate`, `egp-cpp`: content-tracked API/profile/interface generators and direct native EGP-CPP static compilation.
-- `egp-addon-<module>`: box2d, box3d, opus, limboai, litenet, friflo-ecs, boxln-compat, friflo-ln-compat, glaze, fastnoise2, gpui, duckdb. BoxLN stages authored C# sources; Friflo-LiteNet depends on the managed lane.
+- `egp-addon-<module>`: box2d, box3d, opus, limboai, litenet, friflo-ecs, boxln-compat, friflo-ln-compat, glaze, fastnoise2. BoxLN stages authored C# sources; Friflo-LiteNet depends on the managed lane.
 - `egp-box3d-snapshot`: EGP-owned bridge C source, compiled directly by xmake against the private pinned Box3D headers.
 - `egp-base-native`: required native libraries and BoxLN source staging.
 - `egp-base`: required native plus managed packaging. It must fail if any managed provenance or dependency prerequisite is unmet.
@@ -26,19 +26,11 @@ Generators run at build time and preserve unchanged output bytes/mtimes. EGP-CPP
 
 First-party legacy orchestration is retired under the bounded coordinator removal checkpoint. Unmodified vendor CMake stays behind dependency adapters; generic Python generators and .NET product interfaces remain. Use the workspace README and recorded artifact receipts to select the supported caller/platform contract.
 
-## GPUI mixed native core
-
-`egp-vendor-gpui` is a source/header qualification adapter only. The native GDE graph owns `egp-gpui-quickjs` (C11), `egp-gpui-core` (C++20 amalgam plus the two authored host/log seams), and `egp-addon-gpui` (Godot wrapper sources only). The core's no-exception/no-RTTI/platform flags stay private; external dependency include/link requirements propagate to consumers. Qualified immutable snapshot paths come from the dependency adapter's source_files plan and its source hash receipt. No first-party CMake is invoked.
-
-`xmake build -j32 egp-gpui-check` compiles and runs the existing native headless GPUI fixture on Linux when required pkg-config development inputs are installed. Missing required inputs fail explicitly; no stub headers or silent feature removal are used. Windows fixture execution is guarded because its existing branch creates native windows, requiring separately scheduled runtime acceptance. The product contract is Windows/Linux Vulkan Forward+; the native GPUI window fixture has its own separately scheduled acceptance and does not qualify the engine renderer.
-
-`xmake build -j32 egp-gpui-quickjs-check` is a lighter C11 consumer compile/link/runtime check for the exact static QuickJS library. It evaluates a constant expression in a fresh VM without networking or windows. This pass does not certify the full GPUI core/embedding fixture. Keep the exact source, compiler, native-library and runtime receipts with this check.
-
 ## Generated-data roots and optional fixtures
 
 `egp_generated_root` selects an absolute `.egp-data` directory under an authorized isolated builder. Authored source/helper/vendor identities stay at the source workspace. The shared coordinator `layout.generated_root` validates the selection; the GDE load rule applies that validation before callbacks. Target libraries, objects, dependency files, generated API/docs/headers, scratch installs, binding caches and receipts use the selection. Python helpers independently accept `--data-root`; omitted values retain `<workspace>/.egp-data`. `layout.install_prefix(workspace,plat,arch,mode,explicit,generated_override)` uses the sixth argument for this selection and rejects prefixes escaping it. The override does not authorize writing to live game checkouts.
 
-`egp-fastnoise2-check` builds/runs the existing standalone deterministic native fixture through `egp-test-fastnoise2`, consuming all qualified transitive vendor outputs. `egp-duckdb-check` builds/runs the existing database fixture through `egp-duckdb-core` and `egp-test-duckdb`; it requires the pinned Windows x64 SDK, single precision and standard threaded EGP. Both x64/x86_64 map to canonical x86_64 runtime manifest keys. DuckDB staging preserves its runtime DLL, upstream license and [dependencies] manifest entry. Linux syntax/staging checks cannot certify Windows compilation or execution.
+`egp-fastnoise2-check` builds/runs the existing standalone deterministic native fixture through `egp-test-fastnoise2`, consuming all qualified transitive vendor outputs. Both x64/x86_64 map to canonical x86_64 runtime manifest keys. Linux syntax/staging checks cannot certify Windows compilation or execution.
 
 ## Prebuilt public binding consumer
 
