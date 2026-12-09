@@ -294,6 +294,8 @@ void Box2DCollisionObject2D::reindex_all_shapes() {
 		shape.set_index(index);
 		index++;
 	}
+	// Shape storage can relocate or shift while native shapes remain alive.
+	rebind_user_data();
 }
 
 void Box2DCollisionObject2D::set_shape_transform(int p_index, const Transform2D &p_transform) {
