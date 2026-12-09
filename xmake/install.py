@@ -32,8 +32,8 @@ def main():
         shared_path.parent.mkdir(parents=True, exist_ok=True)
         if not shared_path.is_file() or shared_path.read_bytes() != shared_source.read_bytes():
             shared_path.write_bytes(shared_source.read_bytes())
-        receipt = {"producer": "egp-gde-shared", "project": str(prefix),
-                   "files": {str(shared_path.relative_to(prefix)): shared_hash}}
+        receipt = {"producer": "egp-gde-shared",
+                   "files": {shared_path.relative_to(prefix).as_posix(): shared_hash}}
         receipt_path = prefix / "addons/gde_shared/xmake-shared-receipt.json"
         content = json.dumps(receipt, indent=2) + "\n"
         if not receipt_path.is_file() or receipt_path.read_text() != content:
@@ -96,8 +96,8 @@ def main():
             shutil.copy2(source, dest)
     if args.module == "limboai":
         shutil.copytree(folder / "limboai/icons", prefix / "addons/limboai/icons", dirs_exist_ok=True)
-    receipt = {"module": args.module, "project": str(prefix), "shared_producer": "egp-gde-shared", "shared_source_sha256": shared_hash, "platform": args.platform, "arch": args.arch, "mode": args.mode, "precision": args.precision,
-               "files": {str(p.relative_to(prefix)): hashlib.sha256(p.read_bytes()).hexdigest() for p in addon.rglob("*") if p.is_file() and p.name != "xmake-install-receipt.json"}}
+    receipt = {"module": args.module, "shared_producer": "egp-gde-shared", "shared_source_sha256": shared_hash, "platform": args.platform, "arch": args.arch, "mode": args.mode, "precision": args.precision,
+               "files": {p.relative_to(prefix).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in addon.rglob("*") if p.is_file() and p.name != "xmake-install-receipt.json"}}
     (addon / "xmake-install-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
 
 
