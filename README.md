@@ -4,6 +4,19 @@ Supported runtime targets are **Windows x64 and Linux x86_64, Vulkan, Forward+**
 
 Use the integration workspace root `xmake.lua` for all first-party native, managed and binding orchestration. EGP-CPP is the pinned fork under `egp-gde/godot-cpp`; native vendor build systems remain behind the dependency adapters. Retired first-party CMake/SCons files are not supported entrypoints.
 
+## EGP 0.1 at a glance
+
+EGP-GDE holds the first-party addons of [EnhancedGodotProject](https://github.com/ZSG-Studios/EnhancedGodotProject). Install steps for the 0.1 release are in the [quick start](https://github.com/ZSG-Studios/EnhancedGodotProject#release-01-quick-start).
+
+| Profile | Addons |
+| --- | --- |
+| Required base (`egp-base`) | Box2D and Box3D physics servers, LimboAI, Opus, LiteNet (LiteNetLib/LiteEntitySystem), Friflo ECS, the Friflo-LiteNet bridge, BoxLN rollback |
+| Optional (`egp-addons-all`) | Glaze (JSON/JSONB/BEVE), FastNoise2, GPUI, DuckDB (Windows x64 only) |
+
+C# wrappers for the installed addon set are generated into `Gde.Generated`. Native addons use the pinned EGP-CPP bindings generated from the matching engine API. Prebuilt addon packages are not part of 0.1; build them with the targets below.
+
+Contributions follow the EGP [contributing guide](https://github.com/ZSG-Studios/EnhancedGodotProject/blob/main/CONTRIBUTING.md) and [AI policy](https://github.com/ZSG-Studios/EnhancedGodotProject/blob/main/AI-POLICY.md). AI tools may write code and open PRs. Every AI-assisted commit must be useful, disclosed, and reviewed line by line by a human maintainer. Vendor libraries keep their upstream pins and licenses. EGP's [upstream sync policy](https://github.com/ZSG-Studios/EnhancedGodotProject/blob/main/UPSTREAM-SYNC.md) covers the engine and bindings these addons build against.
+
 ## Configure and build
 
 Use xmake 3.1.3 or the qualified isolated tool documented by the workspace. Set a private `XMAKE_CONFIGDIR` and `XMAKE_GLOBALDIR` under `.egp-data/cache/xmake`; do not share mutable configurations between active builds.
