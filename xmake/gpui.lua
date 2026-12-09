@@ -7,8 +7,7 @@ function source(target, workspace)
     options.data_root = layout_helper.generated_root(workspace, config.get("egp_generated_root"))
     options.root = workspace
     local layout = adapter.plan("gpui", options)
-    local relative = path.relative(layout.prefix, options.data_root):gsub("\\", "/")
-    assert(relative ~= ".." and relative:sub(1,3) ~= "../" and not path.is_absolute(relative),
+    layout_helper.contained_path(layout.prefix, options.data_root,
         "GPUI source adapter must honor selected generated root before qualification")
     assert(layout.backend == "qualified-source", "GPUI adapter must qualify sources only; native compilation belongs to the GDE graph")
     return layout
