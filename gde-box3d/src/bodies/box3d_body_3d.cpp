@@ -1,4 +1,5 @@
 #include "box3d_body_3d.h"
+#include "../box3d_pair_filter.h"
 #include "../box3d_physics_server_3d.h"
 #include "../spaces/box3d_physics_direct_space_state_3d.h"
 #include "../spaces/box3d_space_3d.h"
@@ -1016,11 +1017,11 @@ void Box3DBody3D::on_remove_from_space() {
 }
 
 uint64_t Box3DBody3D::modify_mask_bits(uint32_t p_mask) {
-	return (uint64_t)p_mask | BODY_MASK_BIT;
+	return box3d_godot_body_mask(p_mask);
 }
 
 uint64_t Box3DBody3D::modify_layer_bits(uint32_t p_layer) {
-	return (uint64_t)p_layer | BODY_MASK_BIT;
+	return box3d_godot_body_category(p_layer);
 }
 
 void Box3DBody3D::apply_area_overrides() {

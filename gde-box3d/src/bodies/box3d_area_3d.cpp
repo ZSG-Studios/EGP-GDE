@@ -1,4 +1,5 @@
 #include "box3d_area_3d.h"
+#include "../box3d_pair_filter.h"
 #include "../spaces/box3d_space_3d.h"
 #include "box3d_body_3d.h"
 #include <godot_cpp/templates/local_vector.hpp>
@@ -8,6 +9,8 @@ Box3DArea3D::Box3DArea3D() :
 	body_def.type = b3_kinematicBody;
 	mode = PhysicsServer3D::BODY_MODE_KINEMATIC;
 	shape_def.isSensor = true;
+	// Area overlaps are decided by box3d_godot_pair_filter, which Box3D only calls for flagged shapes.
+	shape_def.enableCustomFiltering = true;
 
 	const uint32_t default_bitmask = 1u << 0;
 	set_collision_layer(default_bitmask);
@@ -558,13 +561,9 @@ void Box3DArea3D::set_monitorable(bool p_monitorable) {
 }
 
 uint64_t Box3DArea3D::modify_mask_bits(uint32_t p_mask) {
-	return (uint64_t)p_mask | BODY_MASK_BIT | AREA_MONITORABLE_MASK_BIT;
+	return box3d_godot_area_mask(p_mask);
 }
 
 uint64_t Box3DArea3D::modify_layer_bits(uint32_t p_layer) {
-	uint64_t bits = (uint64_t)p_layer | AREA_MASK_BIT;
-	if (monitorable) {
-		bits |= AREA_MONITORABLE_MASK_BIT;
-	}
-	return bits;
+	return box3d_godot_area_category(p_layer, monitorable);
 }

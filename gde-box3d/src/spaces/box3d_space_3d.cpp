@@ -98,9 +98,11 @@ Box3DSpace3D::Box3DSpace3D() {
 
 	world_id = b3CreateWorld(&world_def);
 
-	// Bodies carry BODY_MASK_BIT in both category and mask, so Box3D alone lets every
-	// body pair through. This callback applies the collision layer and mask to them.
-	static_assert(BOX3D_PAIR_FILTER_BODY_BIT == BODY_MASK_BIT, "The pair filter must test the body bit.");
+	// The filter bits let every body pair and every area pair through Box3D's own test.
+	// This callback applies the collision layer and mask to them.
+	static_assert(BOX3D_FILTER_BODY_BIT == BODY_MASK_BIT && BOX3D_FILTER_AREA_BIT == AREA_MASK_BIT &&
+					BOX3D_FILTER_AREA_MONITORABLE_BIT == AREA_MONITORABLE_MASK_BIT && BOX3D_FILTER_AREA_PAIR_BIT == AREA_PAIR_MASK_BIT,
+			"The pair filter and box3d_globals.h must agree on the filter bits.");
 	b3World_SetCustomFilterCallback(world_id, box3d_godot_pair_filter, nullptr);
 
 	if (Box3DProjectSettings::get_presolve_enabled()) {

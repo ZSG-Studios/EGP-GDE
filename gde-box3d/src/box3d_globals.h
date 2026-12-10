@@ -24,6 +24,9 @@ const uint64_t AREA_MONITORABLE_MASK_BIT = (1ULL << 61);
 /// Mask bit used by shapes that are ray-pickable.
 const uint64_t RAY_PICKABLE_MASK_BIT = (1ULL << 60);
 
+/// Mask bit that lets an area and any body or area reach the pair filter (see box3d_pair_filter.h).
+const uint64_t AREA_PAIR_MASK_BIT = (1ULL << 59);
+
 _FORCE_INLINE_ Vector3 to_godot(const b3Vec3 p_vec) {
 	return Vector3(p_vec.x, p_vec.y, p_vec.z);
 }

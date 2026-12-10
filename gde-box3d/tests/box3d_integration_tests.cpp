@@ -560,8 +560,8 @@ static void test_recording_replay_and_churn() {
 // Filters as Box3DBody3D writes them: the Godot layer and mask plus the body bit on both sides.
 static b3Filter godot_body_filter(uint32_t p_layer, uint32_t p_mask) {
 	b3Filter filter = b3DefaultFilter();
-	filter.categoryBits = (uint64_t)p_layer | BOX3D_PAIR_FILTER_BODY_BIT;
-	filter.maskBits = (uint64_t)p_mask | BOX3D_PAIR_FILTER_BODY_BIT;
+	filter.categoryBits = box3d_godot_body_category(p_layer);
+	filter.maskBits = box3d_godot_body_mask(p_mask);
 	return filter;
 }
 
@@ -588,10 +588,9 @@ static void test_body_layer_and_mask_filtering() {
 	CHECK(box3d_godot_filters_interact(godot_body_filter(2, 1), godot_body_filter(1, 0)), "a mask that contains the other layer is enough");
 	CHECK(box3d_godot_filters_interact(godot_body_filter(1, 0), godot_body_filter(2, 1)), "the rule does not depend on the order");
 	CHECK(!box3d_godot_filters_interact(godot_body_filter(2, 4), godot_body_filter(1, 8)), "unrelated layers and masks do not interact");
-	b3Filter area_like = b3DefaultFilter();
-	area_like.categoryBits = 1ULL << 62;
-	area_like.maskBits = BOX3D_PAIR_FILTER_BODY_BIT;
-	CHECK(box3d_godot_filters_interact(area_like, godot_body_filter(0, 0)), "a pair with a shape that is not a body is left alone");
+	b3Filter plain = b3DefaultFilter();
+	plain.categoryBits = 1;
+	CHECK(box3d_godot_filters_interact(plain, godot_body_filter(0, 0)), "a pair with a shape that is neither a body nor an area is left alone");
 
 	// The floor is on layer 1 with an empty mask. "seen" masks layer 1; "unseen" has layer 0 and mask 0.
 	for (int with_filter = 1; with_filter >= 0; with_filter--) {
@@ -638,6 +637,67 @@ static void test_body_layer_and_mask_filtering() {
 	}
 }
 
+// Filters as Box3DArea3D writes them.
+static b3Filter godot_area_filter(uint32_t p_layer, uint32_t p_mask, bool p_monitorable) {
+	b3Filter filter = b3DefaultFilter();
+	filter.categoryBits = box3d_godot_area_category(p_layer, p_monitorable);
+	filter.maskBits = box3d_godot_area_mask(p_mask);
+	return filter;
+}
+
+static b3ShapeId create_godot_area_box(b3WorldId p_world, b3Vec3 p_position, float p_half_extent, uint32_t p_layer, uint32_t p_mask, bool p_monitorable) {
+	b3BodyDef body_def = b3DefaultBodyDef();
+	body_def.type = b3_kinematicBody;
+	body_def.position = { p_position.x, p_position.y, p_position.z };
+	b3BodyId body = b3CreateBody(p_world, &body_def);
+	b3ShapeDef shape_def = b3DefaultShapeDef();
+	shape_def.filter = godot_area_filter(p_layer, p_mask, p_monitorable);
+	shape_def.isSensor = true;
+	shape_def.enableSensorEvents = true;
+	shape_def.enableCustomFiltering = true;
+	b3BoxHull box = b3MakeBoxHull(p_half_extent, p_half_extent, p_half_extent);
+	return b3CreateHullShape(body, &shape_def, &box.base);
+}
+
+static bool sensor_has_visitor(b3ShapeId p_sensor, b3ShapeId p_visitor) {
+	b3ShapeId visitors[16];
+	int count = b3Shape_GetSensorData(p_sensor, visitors, 16);
+	for (int i = 0; i < count && i < 16; i++) {
+		if (B3_ID_EQUALS(visitors[i], p_visitor)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+static void test_area_layer_and_mask_filtering() {
+	// The rule itself: the area's mask against the other object's layer, nothing else.
+	CHECK(box3d_godot_filters_interact(godot_area_filter(4, 2, false), godot_body_filter(2, 0)), "an area detects a body whose layer is in the area mask");
+	CHECK(!box3d_godot_filters_interact(godot_area_filter(4, 2, false), godot_body_filter(4, 4)), "a body mask that contains the area layer is not enough");
+	CHECK(!box3d_godot_filters_interact(godot_body_filter(4, 4), godot_area_filter(4, 2, false)), "the area rule does not depend on the order");
+	CHECK(box3d_godot_filters_interact(godot_area_filter(4, 2, false), godot_area_filter(2, 0, true)), "an area detects a monitorable area whose layer is in its mask");
+	CHECK(!box3d_godot_filters_interact(godot_area_filter(4, 2, false), godot_area_filter(2, 0, false)), "an area does not detect an area that is not monitorable");
+	CHECK(!box3d_godot_filters_interact(godot_area_filter(2, 0, true), godot_area_filter(4, 2, false)), "an area with an empty mask detects nothing");
+
+	// One watching area on layer 4 with mask 2, around two bodies and two smaller areas.
+	b3WorldId world = create_test_world();
+	b3World_SetGravity(world, b3Vec3_zero);
+	b3World_SetCustomFilterCallback(world, box3d_godot_pair_filter, nullptr);
+	b3ShapeId watcher = create_godot_area_box(world, { 0.0f, 0.0f, 0.0f }, 2.0f, 4, 2, false);
+	b3ShapeId in_mask = create_godot_body_box(world, b3_dynamicBody, { -1.0f, 0.0f, 0.0f }, { 0.25f, 0.25f, 0.25f }, 2, 0);
+	b3ShapeId not_in_mask = create_godot_body_box(world, b3_dynamicBody, { 1.0f, 0.0f, 0.0f }, { 0.25f, 0.25f, 0.25f }, 4, 4);
+	b3ShapeId monitorable = create_godot_area_box(world, { 0.0f, 0.0f, 1.0f }, 0.25f, 2, 0, true);
+	b3ShapeId hidden = create_godot_area_box(world, { 0.0f, 0.0f, -1.0f }, 0.25f, 2, 0, false);
+	step_world(world, 4);
+
+	CHECK(sensor_has_visitor(watcher, in_mask), "the area reports the body on a layer in its mask");
+	CHECK(!sensor_has_visitor(watcher, not_in_mask), "the area ignores the body on a layer outside its mask");
+	CHECK(sensor_has_visitor(watcher, monitorable), "the area reports the monitorable area on a layer in its mask");
+	CHECK(!sensor_has_visitor(watcher, hidden), "the area ignores the area that is not monitorable");
+	CHECK(!sensor_has_visitor(monitorable, in_mask) && !sensor_has_visitor(monitorable, watcher), "the area with an empty mask reports nothing");
+	b3DestroyWorld(world);
+}
+
 int main() {
 	RUN_TEST(test_all_shapes_and_resting);
 	RUN_TEST(test_concave_mesh_and_heightfield);
@@ -646,6 +706,7 @@ int main() {
 	RUN_TEST(test_queries_mover_and_inertia);
 	RUN_TEST(test_recording_replay_and_churn);
 	RUN_TEST(test_body_layer_and_mask_filtering);
+	RUN_TEST(test_area_layer_and_mask_filtering);
 
 	std::printf("\nSummary: %d passed, %d failed\n", g_tests_passed, g_tests_failed);
 	return g_tests_failed == 0 ? 0 : 1;
