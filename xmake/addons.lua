@@ -181,7 +181,13 @@ function egp_gde_addon(module, vendor, language)
                 local options = adapter.options(target)
                 options.data_root = data_root
                 local planned = adapter.plan(vendor, options)
-                local relative = path.relative(planned.prefix, data_root):gsub("\\", "/")
+                -- Windows paths name the same directory in any letter case, so
+                -- compare case-insensitively there (C:/DevBuild/egp == C:\DevBuild\EGP).
+                local prefix, base = planned.prefix, data_root
+                if os.host() == "windows" then
+                    prefix, base = prefix:lower(), base:lower()
+                end
+                local relative = path.relative(prefix, base):gsub("\\", "/")
                 assert(relative ~= ".." and relative:sub(1,3) ~= "../" and not path.is_absolute(relative),
                     "Optional vendor adapter must honor selected generated root before building")
                 adapter.build(vendor, options)
