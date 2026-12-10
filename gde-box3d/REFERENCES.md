@@ -31,5 +31,5 @@ Per the "research and save working examples first" rule.
 
 ## godot-box2d (integration architecture, mirrored here in 3D)
 
-- Repository: https://github.com/erincatto/godot-box2d, commit `c5f55cb`; original sources at `egp-tools/references/godot-box2d-original-src/`.
+- Repository: https://github.com/erincatto/godot-box2d, commit `c5f55cb`.
 - The `bodies/`, `joints/`, `shapes/`, `spaces/` layout, the `BODY_MASK_BIT` / `AREA_MASK_BIT` filter scheme, the `space_get_body_move_events` and `cast_shape` extra APIs, and the `physics/box_*/` project settings all follow it.
