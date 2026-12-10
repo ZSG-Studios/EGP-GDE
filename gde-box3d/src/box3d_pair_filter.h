@@ -31,3 +31,15 @@ inline bool box3d_godot_pair_filter(b3ShapeId p_shape_a, b3ShapeId p_shape_b, vo
 	(void)p_context;
 	return box3d_godot_filters_interact(b3Shape_GetFilter(p_shape_a), b3Shape_GetFilter(p_shape_b));
 }
+
+/// Query filter for a body's own motion test (body_test_motion, move_and_collide,
+/// move_and_slide). Godot's rule here is one-way: the moving body is stopped by
+/// another body when the mover's mask contains that body's layer; the other body's
+/// mask plays no part. Copying the mover's shape filter instead would carry the
+/// body bit into the query mask, and it would match every body's category.
+inline b3QueryFilter box3d_godot_motion_query_filter(b3Filter p_body_filter) {
+	b3QueryFilter filter = b3DefaultQueryFilter();
+	filter.categoryBits = BOX3D_PAIR_FILTER_BODY_BIT;
+	filter.maskBits = (uint32_t)p_body_filter.maskBits;
+	return filter;
+}

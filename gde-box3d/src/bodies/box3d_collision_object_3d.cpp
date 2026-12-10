@@ -1,5 +1,6 @@
 #include "box3d_collision_object_3d.h"
 
+#include "../box3d_pair_filter.h"
 #include "../box3d_physics_server_3d.h"
 #include "../shapes/box3d_separation_ray_shape_3d.h"
 #include "../spaces/box3d_space_3d.h"
@@ -401,9 +402,7 @@ int Box3DCollisionObject3D::character_collide(
 
 	p_results.clear();
 
-	b3QueryFilter filter = b3DefaultQueryFilter();
-	filter.categoryBits = shape_def.filter.categoryBits;
-	filter.maskBits = shape_def.filter.maskBits;
+	b3QueryFilter filter = box3d_godot_motion_query_filter(shape_def.filter);
 
 	b3WorldTransform world_xf = to_box3d_world(p_from);
 	b3Transform rel_rot = { b3Vec3_zero, world_xf.q };
@@ -562,9 +561,7 @@ CharacterCastResult Box3DCollisionObject3D::character_cast(
 		const Box3DPhysicsServer3D *p_server) const {
 	ERR_FAIL_COND_V(!in_space(), {});
 
-	b3QueryFilter filter = b3DefaultQueryFilter();
-	filter.categoryBits = shape_def.filter.categoryBits;
-	filter.maskBits = shape_def.filter.maskBits;
+	b3QueryFilter filter = box3d_godot_motion_query_filter(shape_def.filter);
 
 	CharacterCastResult result;
 	float motion_len = p_motion.length();

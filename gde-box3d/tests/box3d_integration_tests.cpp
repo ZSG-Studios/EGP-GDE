@@ -618,6 +618,24 @@ static void test_body_layer_and_mask_filtering() {
 		}
 		b3DestroyWorld(world);
 	}
+
+	// Motion tests are one-way: only the mover's mask against the other body's layer.
+	{
+		b3WorldId world = create_test_world();
+		create_godot_body_box(world, b3_staticBody, { 0.0f, -0.5f, 0.0f }, { 50.0f, 0.5f, 50.0f }, 1, 0);
+		b3RayResult masked = b3World_CastRayClosest(world, { 0.0f, 2.0f, 0.0f }, { 0.0f, -4.0f, 0.0f },
+				box3d_godot_motion_query_filter(godot_body_filter(2, 1)));
+		CHECK(masked.hit, "a mover whose mask contains the floor layer is stopped, although the floor mask is empty");
+		b3RayResult unmasked = b3World_CastRayClosest(world, { 0.0f, 2.0f, 0.0f }, { 0.0f, -4.0f, 0.0f },
+				box3d_godot_motion_query_filter(godot_body_filter(1, 4)));
+		CHECK(!unmasked.hit, "a mover whose mask lacks the floor layer passes, although it shares the floor's layer");
+		b3QueryFilter copied = b3DefaultQueryFilter();
+		copied.categoryBits = godot_body_filter(1, 4).categoryBits;
+		copied.maskBits = godot_body_filter(1, 4).maskBits;
+		b3RayResult control = b3World_CastRayClosest(world, { 0.0f, 2.0f, 0.0f }, { 0.0f, -4.0f, 0.0f }, copied);
+		CHECK(control.hit, "control: the copied shape filter matches every body");
+		b3DestroyWorld(world);
+	}
 }
 
 int main() {
