@@ -12,7 +12,7 @@ GDExtension `gde_glaze` wrapping [Glaze](https://github.com/stephenberry/glaze) 
 
 ## Build
 
-All compilation and headless CPU/import tests run on `dev-server`: Fedora WSL2 ext4 for Linux and native NTFS for Windows. From this PC, source `dev-env.sh` to dispatch xmake remotely. Physical Linux GPU checks use this PC; physical Windows GPU checks use `dev-laptop-win`, with the assigned guards and immutable matching artifacts. The examples below do not qualify an untested platform, mode or package.
+Build and run headless CPU/import tests on the build host: Linux targets on Linux, Windows targets on native Windows. Physical GPU checks run on the designated GPU host for each platform, with the assigned guards and immutable matching artifacts. The examples below do not qualify an untested platform, mode or package.
 
 ```
 xmake build -j32 egp-addon-glaze

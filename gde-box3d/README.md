@@ -62,7 +62,7 @@ The layer is generated: `egp-tools\python\python\python.exe tools\gen_native_bin
 
 ## Building & Testing
 
-All compilation and headless CPU/import tests run on `dev-server`: Fedora WSL2 ext4 for Linux and native NTFS for Windows. From this PC, source `dev-env.sh` to dispatch xmake remotely. Physical Linux GPU checks use this PC; physical Windows GPU checks use `dev-laptop-win`, with the assigned guards and immutable matching artifacts. The examples below do not qualify an untested platform, mode or package.
+Build and run headless CPU/import tests on the build host: Linux targets on Linux, Windows targets on native Windows. Physical GPU checks run on the designated GPU host for each platform, with the assigned guards and immutable matching artifacts. The examples below do not qualify an untested platform, mode or package.
 
 ```sh
 xmake f -p linux -a x86_64 -m debug --egp_graphics=vulkan --egp_editor=/absolute/verified/editor
@@ -75,7 +75,7 @@ The two native targets cover the server-facing scenarios and b3n core. Select re
 
 The live suite runs the qualified editor against a prepared isolated managed fixture. Copy
 `<install-prefix>/addons/gde_box3d` and `gde_shared` into that fixture, build its C# project with
-the matching .NET 11 SDK/runtime/feed, then run on the owning dev-server platform:
+the matching .NET 11 SDK/runtime/feed, then run on the build host for that platform:
 
 ```sh
 /absolute/qualified/editor --headless --rendering-method dummy --rendering-driver dummy --path /absolute/isolated/box3d-check

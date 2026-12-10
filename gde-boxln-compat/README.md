@@ -38,10 +38,11 @@ The snapshot ring captures the whole space, so its memory and capture cost scale
 
 ## Verify
 
+The scenes below live in the validation project overlay, `egp-validation/project-overlay/tests/`.
+
 - `tests/test_rollback.tscn` exercises Box2D snapshots, including refusal after bodies or shapes change.
 - `tests/test_boxln.tscn` runs a 2D host and client over loopback. It checks a preregistered crate, spinning followers, authority correction during body churn, and visual smoothing.
 - `tests/test_boxln_3d.tscn` checks Box3D snapshot restore with joints, areas, and concave shapes, then runs 3D prediction, correction, and follower interpolation over loopback.
 - `Gde.BoxLN.BoxLNEcsSimulationChecks.Run2D(Action<string, bool>)` and `Run3D` run synchronously inside Godot and report each assertion through the callback. Each fixture owns two isolated physics spaces and their Friflo entity stores. Friflo systems apply input, step the space, synchronize poses, and apply authoritative corrections. The checks cover spawn and despawn, snapshot restore, input replay against an independent authority, and fallback correction after a topology change.
-- `egp-tools/_test-projects/boxln-tests` exercises the transport-agnostic protocol, tick clock, and input buffer.
 
-Build `xmake build -j2 egp-addon-boxln-compat` to stage C# sources into the isolated install project. Run a scene with `egp-tools\run-test.bat tests/test_boxln_3d.tscn`. Refresh generated wrappers with `egp-tools\gen-csharp-bindings.bat`.
+Build `xmake build -j32 egp-addon-boxln-compat` to stage C# sources into the isolated install project. Run a scene headless with `egp-tools/run-test.ps1 -Scene tests/test_boxln_3d.tscn`; see the [validation guide](../../egp-validation/README.md). Refresh generated wrappers with `egp-tools\gen-csharp-bindings.bat`.

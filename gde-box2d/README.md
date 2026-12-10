@@ -1,10 +1,6 @@
-<p align="center">
-  <img src="logo.png" />
-</p>
+Godot Box2D v3 is a high-performance physics extension that implements Box2D v3. This copy is built for EGP (Godot 4.8). It can be considered a successor to the [Godot Box2D](https://github.com/appsinacup/godot-box2d) extension.
 
-Godot Box2D v3 is a high-performance physics extension for Godot 4.7+ that implements Box2D v3. It can be considered a successor to the [Godot Box2D](https://github.com/appsinacup/godot-box2d) extension.
-
-It is a drop-in replacement for Godot Physics 2D. There is no engine fork and no new node types: the
+It is a drop-in replacement for Godot Physics 2D. It adds no new node types: the
 existing `RigidBody2D`, `CharacterBody2D`, `Area2D` and joint nodes are all served by Box2D once the
 extension is enabled.
 
@@ -40,7 +36,7 @@ extension has loaded, which makes the dropdown a quick way to confirm the instal
 
 ## Building from source
 
-All compilation and headless CPU/import tests run on `dev-server`: Fedora WSL2 ext4 for Linux and native NTFS for Windows. From this PC, source `dev-env.sh` to dispatch xmake remotely. Physical Linux GPU checks use this PC; physical Windows GPU checks use `dev-laptop-win`, with the assigned guards and immutable matching artifacts. The examples below do not qualify an untested platform, mode or package.
+Build and run headless CPU/import tests on the build host: Linux targets on Linux, Windows targets on native Windows. Physical GPU checks run on the designated GPU host for each platform, with the assigned guards and immutable matching artifacts. The examples below do not qualify an untested platform, mode or package.
 
 ```sh
 # Run from the integration workspace root with a matching editor/API.

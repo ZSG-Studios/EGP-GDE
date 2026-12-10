@@ -34,7 +34,7 @@ On a client, subscribe to `ReplicaSpawned`, `ReplicaStateChanged`, and `ReplicaD
 
 Stage the qualified `gde-litenet` and `gde-friflo-ecs` addons into the isolated fixture before building. Pass `GdeProjectDir` for a different installed project, or override the individual addon roots with `LiteNetAddonPath` and `FrifloEcsAddonPath`.
 
-Prepare a disposable fixture with the matching EGP 4.8 Mono editor, .NET 11 SDK (11.0.101/latestPatch), matching runtime (11.0.1 baseline), qualified Godot package feed and mode-matched addon prefix, then build its net11.0 C# project. This check starts a host and two clients on loopback. All compilation and headless transport checks run on dev-server: Fedora WSL2 ext4 for Linux, native NTFS for Windows. From this PC, source dev-env.sh to route xmake through the server dispatcher; there is no local CPU-test fallback. Physical GPU hosts receive immutable artifacts and do not run this loopback check. Example on the owning dev-server platform after preparation:
+Prepare a disposable fixture with the matching EGP 4.8 Mono editor, .NET 11 SDK (11.0.101/latestPatch), matching runtime (11.0.1 baseline), qualified Godot package feed and mode-matched addon prefix, then build its net11.0 C# project. This check starts a host and two clients on loopback. All compilation and headless transport checks run on the build host: Linux targets on Linux, Windows targets on native Windows. Physical GPU hosts receive immutable artifacts and do not run this loopback check. Example on the build host for that platform after preparation:
 
 ```sh
 /absolute/qualified/editor --headless --rendering-method dummy --rendering-driver dummy --path /absolute/isolated/friflo-net-check --quit-after 1200
