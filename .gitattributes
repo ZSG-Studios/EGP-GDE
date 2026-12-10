@@ -1,0 +1,3 @@
+# License and notice texts ship inside the addon packages: keep them LF on every platform,
+# so the Linux and Windows packages hold the same bytes.
+*/licenses/* text eol=lf
