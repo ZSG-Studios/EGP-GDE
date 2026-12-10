@@ -6,6 +6,8 @@
 #include "box3d/constants.h"
 #include "box3d/math_functions.h"
 
+#include "../src/box3d_pair_filter.h"
+
 #include <cassert>
 #include <cfloat>
 #include <cmath>
@@ -555,6 +557,69 @@ static void test_recording_replay_and_churn() {
 	b3DestroyWorld(world);
 }
 
+// Filters as Box3DBody3D writes them: the Godot layer and mask plus the body bit on both sides.
+static b3Filter godot_body_filter(uint32_t p_layer, uint32_t p_mask) {
+	b3Filter filter = b3DefaultFilter();
+	filter.categoryBits = (uint64_t)p_layer | BOX3D_PAIR_FILTER_BODY_BIT;
+	filter.maskBits = (uint64_t)p_mask | BOX3D_PAIR_FILTER_BODY_BIT;
+	return filter;
+}
+
+static b3ShapeId create_godot_body_box(b3WorldId p_world, b3BodyType p_type, b3Vec3 p_position, b3Vec3 p_half_extents, uint32_t p_layer, uint32_t p_mask) {
+	b3BodyDef body_def = b3DefaultBodyDef();
+	body_def.type = p_type;
+	body_def.position = { p_position.x, p_position.y, p_position.z };
+	b3BodyId body = b3CreateBody(p_world, &body_def);
+	b3ShapeDef shape_def = b3DefaultShapeDef();
+	shape_def.filter = godot_body_filter(p_layer, p_mask);
+	shape_def.enableCustomFiltering = true;
+	b3BoxHull box = b3MakeBoxHull(p_half_extents.x, p_half_extents.y, p_half_extents.z);
+	b3ShapeId shape = b3CreateHullShape(body, &shape_def, &box.base);
+	if (p_type == b3_dynamicBody) {
+		set_godot_mass(body, 1.0f);
+	}
+	return shape;
+}
+
+static void test_body_layer_and_mask_filtering() {
+	// The rule itself: either body's mask contains the other's layer.
+	CHECK(box3d_godot_filters_interact(godot_body_filter(1, 1), godot_body_filter(1, 1)), "default bodies interact");
+	CHECK(!box3d_godot_filters_interact(godot_body_filter(0, 0), godot_body_filter(1, 1)), "layer 0 and mask 0 interacts with nothing");
+	CHECK(box3d_godot_filters_interact(godot_body_filter(2, 1), godot_body_filter(1, 0)), "a mask that contains the other layer is enough");
+	CHECK(box3d_godot_filters_interact(godot_body_filter(1, 0), godot_body_filter(2, 1)), "the rule does not depend on the order");
+	CHECK(!box3d_godot_filters_interact(godot_body_filter(2, 4), godot_body_filter(1, 8)), "unrelated layers and masks do not interact");
+	b3Filter area_like = b3DefaultFilter();
+	area_like.categoryBits = 1ULL << 62;
+	area_like.maskBits = BOX3D_PAIR_FILTER_BODY_BIT;
+	CHECK(box3d_godot_filters_interact(area_like, godot_body_filter(0, 0)), "a pair with a shape that is not a body is left alone");
+
+	// The floor is on layer 1 with an empty mask. "seen" masks layer 1; "unseen" has layer 0 and mask 0.
+	for (int with_filter = 1; with_filter >= 0; with_filter--) {
+		b3WorldId world = create_test_world();
+		if (with_filter) {
+			b3World_SetCustomFilterCallback(world, box3d_godot_pair_filter, nullptr);
+		}
+		create_godot_body_box(world, b3_staticBody, { 0.0f, -0.5f, 0.0f }, { 50.0f, 0.5f, 50.0f }, 1, 0);
+		b3ShapeId seen = create_godot_body_box(world, b3_dynamicBody, { -4.0f, 2.0f, 0.0f }, { 0.5f, 0.5f, 0.5f }, 2, 1);
+		b3ShapeId unseen = create_godot_body_box(world, b3_dynamicBody, { 4.0f, 2.0f, 0.0f }, { 0.5f, 0.5f, 0.5f }, 0, 0);
+		step_world(world, 120);
+
+		CHECK(std::abs(b3Body_GetPosition(b3Shape_GetBody(seen)).y - 0.5f) < 0.05f, "a body whose mask contains the floor layer rests on the floor");
+		if (with_filter) {
+			CHECK(b3Body_GetPosition(b3Shape_GetBody(unseen)).y < -1.0f, "a body with layer 0 and mask 0 falls through the floor");
+
+			// A filter change on a body that is already in contact takes effect.
+			b3Shape_SetFilter(seen, godot_body_filter(0, 0), true);
+			step_world(world, 120);
+			CHECK(b3Body_GetPosition(b3Shape_GetBody(seen)).y < -1.0f, "clearing layer and mask ends an existing contact");
+		} else {
+			// Control: the body bit alone lets every body pair through.
+			CHECK(std::abs(b3Body_GetPosition(b3Shape_GetBody(unseen)).y - 0.5f) < 0.05f, "without the pair filter layer 0 and mask 0 still collides");
+		}
+		b3DestroyWorld(world);
+	}
+}
+
 int main() {
 	RUN_TEST(test_all_shapes_and_resting);
 	RUN_TEST(test_concave_mesh_and_heightfield);
@@ -562,6 +627,7 @@ int main() {
 	RUN_TEST(test_joints_and_axis_locks);
 	RUN_TEST(test_queries_mover_and_inertia);
 	RUN_TEST(test_recording_replay_and_churn);
+	RUN_TEST(test_body_layer_and_mask_filtering);
 
 	std::printf("\nSummary: %d passed, %d failed\n", g_tests_passed, g_tests_failed);
 	return g_tests_failed == 0 ? 0 : 1;

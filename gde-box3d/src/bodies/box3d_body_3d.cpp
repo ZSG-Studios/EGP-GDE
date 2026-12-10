@@ -13,6 +13,8 @@ Box3DBody3D::Box3DBody3D() :
 	if (Box3DProjectSettings::get_presolve_enabled()) {
 		shape_def.enablePreSolveEvents = true;
 	}
+	// Body pairs are decided by box3d_godot_pair_filter, which Box3D only calls for flagged shapes.
+	shape_def.enableCustomFiltering = true;
 	shape_def.baseMaterial.restitution = 0.0f;
 	shape_def.baseMaterial.friction = 1.0f;
 

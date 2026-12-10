@@ -1,5 +1,6 @@
 #include "box3d_space_3d.h"
 
+#include "../box3d_pair_filter.h"
 #include "../box3d_project_settings.h"
 #include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -96,6 +97,11 @@ Box3DSpace3D::Box3DSpace3D() {
 	}
 
 	world_id = b3CreateWorld(&world_def);
+
+	// Bodies carry BODY_MASK_BIT in both category and mask, so Box3D alone lets every
+	// body pair through. This callback applies the collision layer and mask to them.
+	static_assert(BOX3D_PAIR_FILTER_BODY_BIT == BODY_MASK_BIT, "The pair filter must test the body bit.");
+	b3World_SetCustomFilterCallback(world_id, box3d_godot_pair_filter, nullptr);
 
 	if (Box3DProjectSettings::get_presolve_enabled()) {
 		b3World_SetPreSolveCallback(world_id, box3d_godot_presolve, this);
