@@ -94,6 +94,13 @@ def main():
             dest = addon / "licenses" / (vendor + "-" + license_name)
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, dest)
+    if args.library:
+        # Every native addon links EGP-CPP (godot-cpp) statically, so its license travels with the library.
+        source = root / "egp-gde/godot-cpp/LICENSE.md"
+        if source.is_file():
+            dest = addon / "licenses/godot-cpp-LICENSE.md"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, dest)
     if args.module == "limboai":
         shutil.copytree(folder / "limboai/icons", prefix / "addons/limboai/icons", dirs_exist_ok=True)
     receipt = {"module": args.module, "shared_producer": "egp-gde-shared", "shared_source_sha256": shared_hash, "platform": args.platform, "arch": args.arch, "mode": args.mode, "precision": args.precision,
