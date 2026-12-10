@@ -117,6 +117,20 @@ where the shape ended up:
 
 The same, but returns every hit along the motion sorted by distance rather than just the nearest.
 
+## Collision layers and masks
+
+**Known limit in 0.1.** Box2D is stricter than Godot Physics about collision layers and masks. It will be aligned with Godot after 0.1; Box3D already follows Godot's rule.
+
+- **Two bodies** collide only when each body's mask contains the other's layer. Godot Physics needs only one side.
+- **Motion tests** (`body_test_motion`, `move_and_collide`, `move_and_slide`) stop the moving body only when its mask contains the other body's layer and the other body's mask contains the mover's layer. Godot Physics uses only the mover's mask.
+- **Areas**: an `Area2D` detects a body only when the area's mask contains the body's layer and the body's mask contains the area's layer. Godot Physics uses only the area's mask.
+
+What you will see: a body or character falls through a floor whose own mask is empty, and an `Area2D` with no layer set detects nothing. Nothing collides that should not, and objects on the default layer and mask behave as in Godot Physics.
+
+Workaround: give both objects masks that contain each other's layer.
+
+Space-state queries on `PhysicsDirectSpaceState2D` use the collision mask you pass, against each object's layer, as in Godot Physics. The raw `Box2DNative` API does not go through the physics server; shapes and queries there use the Box2D category and mask bits you set.
+
 ## Unsupported Features / Limitations
 
 Most of the Physics API has been implemented, but the following features do not have parity with Godot Physics:

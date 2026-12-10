@@ -55,6 +55,20 @@ The layer is generated: `egp-tools\python\python\python.exe tools\gen_native_bin
 
 `contact_max_separation`, `contact_max_allowed_penetration`, `contact_default_bias`, `body_angular_velocity_sleep_threshold` and `body_time_to_sleep` have no Box3D equivalent: they are ignored with a one-time warning and read back as 0. Box3D soft contacts are tuned with the `physics/box_3d/solver/*` project settings, and a body sleeps half a second after it drops below the threshold.
 
+## Collision layers and masks
+
+Collision layers and masks follow Godot Physics and Jolt:
+
+- **Two bodies** collide when either body's mask contains the other's layer. One side is enough.
+- **Motion tests** (`body_test_motion`, `move_and_collide`, `move_and_slide`) are one-way: the moving body is stopped by another body when the mover's mask contains that body's layer. The other body's mask plays no part.
+- **Areas** go by the area's mask: an `Area3D` detects a body when the area's mask contains the body's layer, and another area when its mask contains that area's layer and that area is monitorable. The detecting area's own layer and the other object's mask play no part.
+
+Space-state queries (ray, point, shape and motion queries on `PhysicsDirectSpaceState3D`) use the collision mask you pass, against each object's layer.
+
+The raw `Box3DNative` API does not go through the physics server. Worlds made with it have no layer and mask rule of this kind: shapes and queries there use the Box3D category and mask bits you set, with Box3D's own test, which needs both sides to match.
+
+Box2D differs in 0.1: see "Collision layers and masks" in `gde-box2d/README.md`.
+
 ## Behaviour to know
 
 - Overlaps are read after each step, so a body that starts inside an Area3D takes one tick of the world's gravity before the area's override applies.
