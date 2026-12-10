@@ -557,6 +557,19 @@ static void test_recording_replay_and_churn() {
 	b3DestroyWorld(world);
 }
 
+// The shape flags every Godot collision object gets: Box3DCollisionObject3D turns sensor events on for all
+// shapes (src/bodies/box3d_collision_object_3d.cpp, constructor), and Box3DBody3D and Box3DArea3D turn custom
+// filtering on (their constructors). Box3D reports a shape to a sensor only when that shape has sensor events on,
+// so a body made without the flag is never reported and every "ignores" check would pass for the wrong reason.
+static b3ShapeDef godot_shape_def(b3Filter p_filter, bool p_is_area) {
+	b3ShapeDef shape_def = b3DefaultShapeDef();
+	shape_def.filter = p_filter;
+	shape_def.isSensor = p_is_area;
+	shape_def.enableSensorEvents = true;
+	shape_def.enableCustomFiltering = true;
+	return shape_def;
+}
+
 // Filters as Box3DBody3D writes them: the Godot layer and mask plus the body bit on both sides.
 static b3Filter godot_body_filter(uint32_t p_layer, uint32_t p_mask) {
 	b3Filter filter = b3DefaultFilter();
@@ -570,9 +583,7 @@ static b3ShapeId create_godot_body_box(b3WorldId p_world, b3BodyType p_type, b3V
 	body_def.type = p_type;
 	body_def.position = { p_position.x, p_position.y, p_position.z };
 	b3BodyId body = b3CreateBody(p_world, &body_def);
-	b3ShapeDef shape_def = b3DefaultShapeDef();
-	shape_def.filter = godot_body_filter(p_layer, p_mask);
-	shape_def.enableCustomFiltering = true;
+	b3ShapeDef shape_def = godot_shape_def(godot_body_filter(p_layer, p_mask), false);
 	b3BoxHull box = b3MakeBoxHull(p_half_extents.x, p_half_extents.y, p_half_extents.z);
 	b3ShapeId shape = b3CreateHullShape(body, &shape_def, &box.base);
 	if (p_type == b3_dynamicBody) {
@@ -650,11 +661,7 @@ static b3ShapeId create_godot_area_box(b3WorldId p_world, b3Vec3 p_position, flo
 	body_def.type = b3_kinematicBody;
 	body_def.position = { p_position.x, p_position.y, p_position.z };
 	b3BodyId body = b3CreateBody(p_world, &body_def);
-	b3ShapeDef shape_def = b3DefaultShapeDef();
-	shape_def.filter = godot_area_filter(p_layer, p_mask, p_monitorable);
-	shape_def.isSensor = true;
-	shape_def.enableSensorEvents = true;
-	shape_def.enableCustomFiltering = true;
+	b3ShapeDef shape_def = godot_shape_def(godot_area_filter(p_layer, p_mask, p_monitorable), true);
 	b3BoxHull box = b3MakeBoxHull(p_half_extent, p_half_extent, p_half_extent);
 	return b3CreateHullShape(body, &shape_def, &box.base);
 }
@@ -695,6 +702,15 @@ static void test_area_layer_and_mask_filtering() {
 	CHECK(sensor_has_visitor(watcher, monitorable), "the area reports the monitorable area on a layer in its mask");
 	CHECK(!sensor_has_visitor(watcher, hidden), "the area ignores the area that is not monitorable");
 	CHECK(!sensor_has_visitor(monitorable, in_mask) && !sensor_has_visitor(monitorable, watcher), "the area with an empty mask reports nothing");
+
+	// Each "ignores" above has a twin that is reported. Show that the ignored shapes can be reported at all:
+	// widen the watcher's mask to layer 4 and make the hidden area monitorable.
+	b3Shape_SetFilter(watcher, godot_area_filter(4, 2 | 4, false), true);
+	b3Shape_SetFilter(hidden, godot_area_filter(2, 0, true), true);
+	step_world(world, 4);
+	CHECK(sensor_has_visitor(watcher, not_in_mask), "the same body is reported once its layer is in the area mask");
+	CHECK(sensor_has_visitor(watcher, hidden), "the same area is reported once it is monitorable");
+	CHECK(sensor_has_visitor(watcher, in_mask), "the first body is still reported");
 	b3DestroyWorld(world);
 }
 
